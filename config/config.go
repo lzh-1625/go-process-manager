@@ -62,9 +62,11 @@ type Configuration struct {
 	GZipEnable                bool   `default:"true" describe:"enable gzip compression"`
 	StaticResourceCahce       bool   `default:"true" describe:"enable static resource caching"`
 	ClusterToken              string `default:"" describe:"cluster register credential"`
-	ClusterMasterURL          string `default:"" describe:"cluster master url"`
-	SecretKey                 string `default:"-"`
-	ConfigDir                 string `default:"-" json:"-"`
+	ClusterMasterAddr         string `default:"ws://:8797" describe:"cluster master url"`
+	ClusterName               string `default:"" describe:"cluster node name"`
+
+	SecretKey string `default:"-"`
+	ConfigDir string `default:"-" json:"-"`
 }
 
 const configFileName = "config.json"

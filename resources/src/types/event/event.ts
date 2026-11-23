@@ -4,6 +4,7 @@ export type EventType =
   | "ProcessStop"
   | "ProcessWarning"
   | "ProcessConnect"
+  | "ClusterConnect"
   | "TaskStart"
   | "TaskStop"
   | "ApiRequest"

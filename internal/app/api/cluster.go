@@ -7,15 +7,17 @@ import (
 	"github.com/lzh-1625/go_process_manager/config"
 	"github.com/lzh-1625/go_process_manager/internal/app/logic"
 	"github.com/lzh-1625/go_process_manager/internal/app/model"
+	"github.com/lzh-1625/go_process_manager/internal/app/types"
 )
 
-func NewClusterAPI(cluster *logic.ClusterMaster, processCtlLogic *logic.ProcessCtlLogic) *ClusterAPI {
-	return &ClusterAPI{cluster, processCtlLogic}
+func NewClusterAPI(cluster *logic.ClusterMaster, processCtlLogic *logic.ProcessCtlLogic, eventLogic *logic.EventLogic) *ClusterAPI {
+	return &ClusterAPI{cluster, processCtlLogic, eventLogic}
 }
 
 type ClusterAPI struct {
 	cluster         *logic.ClusterMaster
 	processCtlLogic *logic.ProcessCtlLogic
+	eventLogic      *logic.EventLogic
 }
 
 func (c ClusterAPI) Register(ctx *echo.Context) (err error) {
@@ -37,6 +39,7 @@ func (c ClusterAPI) Register(ctx *echo.Context) (err error) {
 	if err != nil {
 		return err
 	}
+	c.eventLogic.Create(req.Name, "", types.EventClusterConnect, "role", "master")
 	defer c.cluster.DelNode(req.Name)
 	<-n.Ctx.Done()
 	return nil

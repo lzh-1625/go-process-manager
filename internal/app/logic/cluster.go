@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
+	"github.com/lzh-1625/go_process_manager/config"
 	"github.com/lzh-1625/go_process_manager/internal/app/model"
 	"github.com/lzh-1625/go_process_manager/internal/app/types"
 	"github.com/lzh-1625/go_process_manager/log"
@@ -252,12 +253,13 @@ func (n *Node) rec() {
 	}
 }
 
-func NewClusterClient(processCtlLogic *ProcessCtlLogic) *ClusterClient {
-	return &ClusterClient{processCtlLogic, map[string]int{}, sync.Mutex{}}
+func NewClusterClient(processCtlLogic *ProcessCtlLogic, eventLogic *EventLogic) *ClusterClient {
+	return &ClusterClient{processCtlLogic, eventLogic, map[string]int{}, sync.Mutex{}}
 }
 
 type ClusterClient struct {
 	processCtlLogic *ProcessCtlLogic
+	eventLogic      *EventLogic
 	remoteWriter    map[string]int
 	rwl             sync.Mutex
 }
@@ -283,6 +285,7 @@ func (c *ClusterClient) Register(url string) {
 		return
 	}
 	log.Logger.Infow("connected to the cluster master")
+	c.eventLogic.Create(config.CF.ClusterName, "", types.EventClusterConnect, "role", "node")
 	defer func() {
 		c.rwl.Lock()
 		defer c.rwl.Unlock()

@@ -228,6 +228,7 @@ export default {
     processStop: "Process Stop",
     processWarning: "Process Warning",
     processConnect: "Process Connect",
+    clusterConnect: "Cluster Connection",
     apiRequest: "API Request",
     taskStart: "Task Start",
     taskStop: "Task Stop",

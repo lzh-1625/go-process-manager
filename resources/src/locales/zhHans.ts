@@ -225,6 +225,7 @@ export default {
     processStop: "进程停止",
     processWarning: "进程警告",
     processConnect: "进程连接",
+    clusterConnect: "集群连接",
     apiRequest: "API请求",
     taskStart: "任务启动",
     taskStop: "任务停止",

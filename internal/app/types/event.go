@@ -11,4 +11,5 @@ const (
 	EventTaskStop       EventType = "TaskStop"
 	EventAPIRequest     EventType = "APIRequest"
 	EventPush           EventType = "PushRequest"
+	EventClusterConnect EventType = "ClusterConnect"
 )

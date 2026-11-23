@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"time"
 
@@ -53,8 +54,8 @@ func NewApp(ctx context.Context, opts ...fx.Option) *fx.App {
 					taskLogic.InitTaskJob()
 					processCtlLogic.SetProcessStateHandler(taskLogic.RunTaskByTriggerEvent)
 					processCtlLogic.ProcessInit()
-					if config.CF.ClusterMasterURL != "" {
-						go clusterClient.RegisterWithRetry(ctx, config.CF.ClusterMasterURL)
+					if config.CF.ClusterName != "" {
+						go clusterClient.RegisterWithRetry(ctx, fmt.Sprintf("%s/api/cluster?name=%s&token=%s", config.CF.ClusterMasterAddr, config.CF.ClusterName, config.CF.ClusterToken))
 					}
 					return nil
 				},
