@@ -61,6 +61,8 @@ type Configuration struct {
 	EventStorageTime          int    `default:"30" describe:"event retention time (days)"`
 	GZipEnable                bool   `default:"true" describe:"enable gzip compression"`
 	StaticResourceCahce       bool   `default:"true" describe:"enable static resource caching"`
+	ClusterToken              string `default:"" describe:"cluster register credential"`
+	ClusterMasterURL          string `default:"" describe:"cluster master url"`
 	SecretKey                 string `default:"-"`
 	ConfigDir                 string `default:"-" json:"-"`
 }

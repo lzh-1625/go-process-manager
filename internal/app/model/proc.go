@@ -19,6 +19,7 @@ type ProcessInfo struct {
 	Env                []string       `json:"env"`
 	Controller         string         `json:"controller"`
 	ControlExpiredTime time.Time      `json:"controlExpiredTime"`
+	Node               string         `json:"node"`
 }
 
 type Usage struct {

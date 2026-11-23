@@ -2,12 +2,15 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
 	"github.com/lzh-1625/go_process_manager/config"
 	"github.com/lzh-1625/go_process_manager/internal/app/logic"
@@ -15,27 +18,31 @@ import (
 	"github.com/lzh-1625/go_process_manager/internal/app/process"
 	"github.com/lzh-1625/go_process_manager/internal/app/types"
 	"github.com/lzh-1625/go_process_manager/log"
+	"github.com/lzh-1625/go_process_manager/utils"
 
 	"github.com/gorilla/websocket"
 )
 
-type WsApi struct {
+type WsAPI struct {
 	processCtlLogic *logic.ProcessCtlLogic
 	wsShareLogic    *logic.WsShareLogic
 	eventLogic      *logic.EventLogic
-	permissionApi   *PermissionApi
+	permissionAPI   *PermissionAPI
+	cluster         *logic.ClusterMaster
 }
 
-func NewWsApi(
+func NewWsAPI(
 	processCtlLogic *logic.ProcessCtlLogic,
 	wsShareLogic *logic.WsShareLogic,
 	eventLogic *logic.EventLogic,
-	permissionApi *PermissionApi) *WsApi {
-	return &WsApi{
+	permissionAPI *PermissionAPI,
+	cluster *logic.ClusterMaster) *WsAPI {
+	return &WsAPI{
 		processCtlLogic: processCtlLogic,
 		wsShareLogic:    wsShareLogic,
 		eventLogic:      eventLogic,
-		permissionApi:   permissionApi,
+		permissionAPI:   permissionAPI,
+		cluster:         cluster,
 	}
 }
 
@@ -66,13 +73,19 @@ var upgrader = websocket.Upgrader{
 	},
 }
 
-func (w *WsApi) WebsocketHandle(ctx *echo.Context) (err error) {
+func (w *WsAPI) WebsocketHandle(ctx *echo.Context) (err error) {
 	var req model.WebsocketHandleReq
 	if err := ctx.Bind(&req); err != nil {
 		return err
 	}
-	if !w.permissionApi.hasOprPermission(ctx, req.UUID, types.OperationTerminal) {
+	if !w.permissionAPI.hasOprPermission(ctx, req.UUID, types.OperationTerminal, req.Node) {
 		return errors.New("not permission")
+	}
+	if req.Node != "" {
+		if !isAdmin(ctx) {
+			return errors.New("administrator access is required to open a remote process terminal")
+		}
+		return w.clusterWs(ctx, req)
 	}
 	reqUser := getUserName(ctx)
 	proc, err := w.processCtlLogic.GetProcess(req.UUID)
@@ -104,7 +117,7 @@ func (w *WsApi) WebsocketHandle(ctx *echo.Context) (err error) {
 	if proc.State.State != types.ProcessStateRunning {
 		return nil
 	}
-	write = write && w.permissionApi.hasOprPermission(ctx, req.UUID, types.OperationTerminalWrite)
+	write = write && w.permissionAPI.hasOprPermission(ctx, req.UUID, types.OperationTerminalWrite, req.Node)
 	if write {
 		proc.SetTerminalSize(req.Cols, req.Rows)
 	}
@@ -127,7 +140,7 @@ func (w *WsApi) WebsocketHandle(ctx *echo.Context) (err error) {
 	return
 }
 
-func (w *WsApi) WebsocketShareHandle(ctx *echo.Context) (err error) {
+func (w *WsAPI) WebsocketShareHandle(ctx *echo.Context) (err error) {
 	var req model.WebsocketHandleReq
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -194,7 +207,7 @@ func (w *WsApi) WebsocketShareHandle(ctx *echo.Context) (err error) {
 	return
 }
 
-func (w *WsApi) startWsConnect(wci *WsConnetInstance, cancel context.CancelFunc, proc *process.Process, write bool) {
+func (w *WsAPI) startWsConnect(wci *WsConnetInstance, cancel context.CancelFunc, proc *process.Process, write bool) {
 	log.Logger.Debugw("ws read thread started")
 	go func() {
 		for {
@@ -236,7 +249,7 @@ func (w *WsApi) startWsConnect(wci *WsConnetInstance, cancel context.CancelFunc,
 
 }
 
-func (w *WsApi) GetWsShareList(ctx *echo.Context) error {
+func (w *WsAPI) GetWsShareList(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, model.Response[[]*model.WsShare]{
 		Data:    w.wsShareLogic.GetWsShareList(),
 		Message: "success",
@@ -244,7 +257,7 @@ func (w *WsApi) GetWsShareList(ctx *echo.Context) error {
 	})
 }
 
-func (w *WsApi) DeleteWsShareByID(ctx *echo.Context) error {
+func (w *WsAPI) DeleteWsShareByID(ctx *echo.Context) error {
 	var req struct {
 		ID int `query:"id"`
 	}
@@ -252,4 +265,68 @@ func (w *WsApi) DeleteWsShareByID(ctx *echo.Context) error {
 		return err
 	}
 	return w.wsShareLogic.DeleteByID(req.ID)
+}
+
+func (w *WsAPI) clusterWs(ctx *echo.Context, req model.WebsocketHandleReq) error {
+	conn, err := upgrader.Upgrade(ctx.Response(), ctx.Request(), nil)
+	if err != nil {
+		return err
+	}
+	var node *logic.Node
+	if err := w.cluster.Do(req.Node, func(n *logic.Node) error {
+		node = n
+		return nil
+	}); err != nil {
+		return err
+	}
+	ch := make(chan []byte, 64)
+	defer close(ch)
+	go func() {
+		for b := range ch {
+			conn.WriteMessage(websocket.BinaryMessage, b)
+		}
+	}()
+	session := uuid.NewString()
+	cancel := node.AddHandler(logic.ClusterMsgHandler{
+		Pass: func(cm model.ClusterMessage) bool { return cm.Session == session },
+		Handle: func(cm model.ClusterMessage) {
+			select {
+			case ch <- cm.Data:
+			default:
+				log.Logger.Warnw("dropped remote terminal data because the buffer is full", "node", req.Node, "uuid", req.UUID)
+			}
+		},
+	})
+	defer cancel()
+	user := fmt.Sprintf("[%s]:%d", getUserName(ctx), time.Now().UnixMilli())
+	node.WriteJSON(model.ClusterMessage{
+		Session: session,
+		Type:    types.ClusterMessageProcessTerminalConnect,
+		Data: utils.UnwarpIgnore(json.Marshal(model.ClusterTerminalRequest{
+			User: user,
+			UUID: req.UUID,
+			Cols: req.Cols,
+			Rows: req.Rows,
+		})),
+	})
+
+	defer conn.Close()
+	defer node.TerminalDisconnect(req.UUID, user)
+	for {
+		_, b, err := conn.ReadMessage()
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return nil
+			}
+			return err
+		}
+		node.WriteJSON(model.ClusterMessage{
+			Type: types.ClusterMessageProcessTerminalData,
+			Data: utils.UnwarpIgnore(json.Marshal(model.ClusterTerminalRequest{
+				UUID: req.UUID,
+				Data: b,
+			})),
+		})
+	}
+
 }

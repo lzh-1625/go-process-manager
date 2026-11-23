@@ -38,7 +38,7 @@ func newTask(db *gorm.DB, opts ...gen.DOOption) task {
 	_task.OperationTarget = field.NewInt(tableName, "operation_target")
 	_task.CronExpression = field.NewString(tableName, "cron")
 	_task.Enable = field.NewBool(tableName, "enable")
-	_task.ApiEnable = field.NewBool(tableName, "api_enable")
+	_task.APIEnable = field.NewBool(tableName, "api_enable")
 	_task.Key = field.NewString(tableName, "key")
 
 	_task.fillFieldMap()
@@ -61,7 +61,7 @@ type task struct {
 	OperationTarget field.Int
 	CronExpression  field.String
 	Enable          field.Bool
-	ApiEnable       field.Bool
+	APIEnable       field.Bool
 	Key             field.String
 
 	fieldMap map[string]field.Expr
@@ -90,7 +90,7 @@ func (t *task) updateTableName(table string) *task {
 	t.OperationTarget = field.NewInt(table, "operation_target")
 	t.CronExpression = field.NewString(table, "cron")
 	t.Enable = field.NewBool(table, "enable")
-	t.ApiEnable = field.NewBool(table, "api_enable")
+	t.APIEnable = field.NewBool(table, "api_enable")
 	t.Key = field.NewString(table, "key")
 
 	t.fillFieldMap()
@@ -120,7 +120,7 @@ func (t *task) fillFieldMap() {
 	t.fieldMap["operation_target"] = t.OperationTarget
 	t.fieldMap["cron"] = t.CronExpression
 	t.fieldMap["enable"] = t.Enable
-	t.fieldMap["api_enable"] = t.ApiEnable
+	t.fieldMap["api_enable"] = t.APIEnable
 	t.fieldMap["key"] = t.Key
 }
 

@@ -9,6 +9,6 @@ const (
 	EventProcessConnect EventType = "ProcessConnect"
 	EventTaskStart      EventType = "TaskStart"
 	EventTaskStop       EventType = "TaskStop"
-	EventApiRequest     EventType = "ApiRequest"
+	EventAPIRequest     EventType = "APIRequest"
 	EventPush           EventType = "PushRequest"
 )

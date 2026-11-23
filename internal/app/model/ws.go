@@ -24,4 +24,5 @@ type WebsocketHandleReq struct {
 	Cols  int    `query:"cols"`
 	Rows  int    `query:"rows"`
 	Token string `query:"token"`
+	Node  string `query:"node"`
 }

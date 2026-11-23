@@ -20,16 +20,17 @@ import (
 )
 
 func NewRoute(
-	wsApi *api.WsApi,
-	procApi *api.ProcApi,
-	taskApi *api.TaskApi,
-	userApi *api.UserApi,
-	pushApi *api.PushApi,
-	eventApi *api.EventApi,
-	permissionApi *api.PermissionApi,
-	logApi *api.LogApi,
-	configApi *api.ConfigApi,
-	metricApi *api.MetricApi,
+	wsAPI *api.WsAPI,
+	procAPI *api.ProcAPI,
+	taskAPI *api.TaskAPI,
+	userAPI *api.UserAPI,
+	pushAPI *api.PushAPI,
+	eventAPI *api.EventAPI,
+	cluster *api.ClusterAPI,
+	permissionAPI *api.PermissionAPI,
+	logAPI *api.LogAPI,
+	configAPI *api.ConfigAPI,
+	metricAPI *api.MetricAPI,
 	loggerMiddleware *middle.EventLoggerMiddleware,
 	authMiddleware *middle.AuthMiddleware,
 
@@ -94,90 +95,92 @@ func NewRoute(
 	{
 		wsGroup := apiGroup.Group("/ws")
 		{
-			wsGroup.GET("", wsApi.WebsocketHandle)
-			wsGroup.GET("/share", wsApi.WebsocketShareHandle)
-			wsGroup.GET("/token/list", wsApi.GetWsShareList, middle.RolePermission(types.RoleAdmin))
-			wsGroup.DELETE("/token", wsApi.DeleteWsShareByID, middle.RolePermission(types.RoleAdmin))
+			wsGroup.GET("", wsAPI.WebsocketHandle)
+			wsGroup.GET("/share", wsAPI.WebsocketShareHandle)
+			wsGroup.GET("/token/list", wsAPI.GetWsShareList, middle.RolePermission(types.RoleAdmin))
+			wsGroup.DELETE("/token", wsAPI.DeleteWsShareByID, middle.RolePermission(types.RoleAdmin))
 		}
+
+		apiGroup.Group("/cluster").GET("", cluster.Register)
 
 		processGroup := apiGroup.Group("/process")
 		{
-			processGroup.DELETE("", procApi.KillProcess)
-			processGroup.GET("", procApi.GetProcessList)
-			processGroup.GET("/wait", procApi.GetProcessList, ProcessWaitCond.WaitGetMiddel)
-			processGroup.PUT("", procApi.StartProcess)
-			processGroup.PUT("/all", procApi.StartAllProcess)
-			processGroup.DELETE("/all", procApi.KillAllProcess)
-			processGroup.POST("/share", procApi.ProcessCreateShare, middle.RolePermission(types.RoleAdmin))
-			processGroup.GET("/control", procApi.ProcessControl, middle.RolePermission(types.RoleAdmin), ProcessWaitCond.WaitTriggerMiddel)
+			processGroup.DELETE("", procAPI.KillProcess)
+			processGroup.GET("", procAPI.GetProcessList)
+			processGroup.GET("/wait", procAPI.GetProcessList, ProcessWaitCond.WaitGetMiddel)
+			processGroup.PUT("", procAPI.StartProcess)
+			processGroup.PUT("/all", procAPI.StartAllProcess)
+			processGroup.DELETE("/all", procAPI.KillAllProcess)
+			processGroup.POST("/share", procAPI.ProcessCreateShare, middle.RolePermission(types.RoleAdmin))
+			processGroup.GET("/control", procAPI.ProcessControl, middle.RolePermission(types.RoleAdmin), ProcessWaitCond.WaitTriggerMiddel)
 
 			proConfigGroup := processGroup.Group("/config")
 			{
-				proConfigGroup.POST("", procApi.CreateProcess, middle.RolePermission(types.RoleRoot), ProcessWaitCond.WaitTriggerMiddel)
-				proConfigGroup.DELETE("", procApi.DeleteProcess, middle.RolePermission(types.RoleRoot), ProcessWaitCond.WaitTriggerMiddel)
-				proConfigGroup.PUT("", procApi.UpdateProcessConfig, middle.RolePermission(types.RoleRoot))
-				proConfigGroup.GET("", procApi.GetProcessConfig, middle.RolePermission(types.RoleAdmin))
+				proConfigGroup.POST("", procAPI.CreateProcess, middle.RolePermission(types.RoleRoot), ProcessWaitCond.WaitTriggerMiddel)
+				proConfigGroup.DELETE("", procAPI.DeleteProcess, middle.RolePermission(types.RoleRoot), ProcessWaitCond.WaitTriggerMiddel)
+				proConfigGroup.PUT("", procAPI.UpdateProcessConfig, middle.RolePermission(types.RoleRoot))
+				proConfigGroup.GET("", procAPI.GetProcessConfig, middle.RolePermission(types.RoleAdmin))
 			}
 		}
 
 		taskGroup := apiGroup.Group("/task")
 		{
-			taskGroup.GET("", taskApi.GetTaskByID, middle.RolePermission(types.RoleAdmin))
-			taskGroup.GET("/all", taskApi.GetTaskList, middle.RolePermission(types.RoleAdmin))
-			taskGroup.GET("/all/wait", taskApi.GetTaskList, middle.RolePermission(types.RoleAdmin), TaskWaitCond.WaitGetMiddel)
-			taskGroup.POST("", taskApi.CreateTask, middle.RolePermission(types.RoleAdmin), TaskWaitCond.WaitTriggerMiddel)
-			taskGroup.DELETE("", taskApi.DeleteTaskByID, middle.RolePermission(types.RoleAdmin), TaskWaitCond.WaitTriggerMiddel)
-			taskGroup.PUT("", taskApi.EditTask, middle.RolePermission(types.RoleAdmin), TaskWaitCond.WaitTriggerMiddel)
-			taskGroup.GET("/start", taskApi.StartTask, middle.RolePermission(types.RoleAdmin))
-			taskGroup.GET("/stop", taskApi.StopTask, middle.RolePermission(types.RoleAdmin))
-			taskGroup.POST("/key", taskApi.CreateTaskApiKey, middle.RolePermission(types.RoleAdmin))
-			taskGroup.GET("/api-key/:key", taskApi.RunTaskByKey)
+			taskGroup.GET("", taskAPI.GetTaskByID, middle.RolePermission(types.RoleAdmin))
+			taskGroup.GET("/all", taskAPI.GetTaskList, middle.RolePermission(types.RoleAdmin))
+			taskGroup.GET("/all/wait", taskAPI.GetTaskList, middle.RolePermission(types.RoleAdmin), TaskWaitCond.WaitGetMiddel)
+			taskGroup.POST("", taskAPI.CreateTask, middle.RolePermission(types.RoleAdmin), TaskWaitCond.WaitTriggerMiddel)
+			taskGroup.DELETE("", taskAPI.DeleteTaskByID, middle.RolePermission(types.RoleAdmin), TaskWaitCond.WaitTriggerMiddel)
+			taskGroup.PUT("", taskAPI.EditTask, middle.RolePermission(types.RoleAdmin), TaskWaitCond.WaitTriggerMiddel)
+			taskGroup.GET("/start", taskAPI.StartTask, middle.RolePermission(types.RoleAdmin))
+			taskGroup.GET("/stop", taskAPI.StopTask, middle.RolePermission(types.RoleAdmin))
+			taskGroup.POST("/key", taskAPI.CreateTaskAPIKey, middle.RolePermission(types.RoleAdmin))
+			taskGroup.GET("/api-key/:key", taskAPI.RunTaskByKey)
 		}
 
 		userGroup := apiGroup.Group("/user")
 		{
-			userGroup.POST("/login", userApi.LoginHandler)
-			userGroup.POST("", userApi.CreateUser, middle.RolePermission(types.RoleRoot))
-			userGroup.PUT("", userApi.EditUser, middle.RolePermission(types.RoleUser))
-			userGroup.DELETE("", userApi.DeleteUser, middle.RolePermission(types.RoleRoot))
-			userGroup.GET("", userApi.GetUserList, middle.RolePermission(types.RoleRoot))
+			userGroup.POST("/login", userAPI.LoginHandler)
+			userGroup.POST("", userAPI.CreateUser, middle.RolePermission(types.RoleRoot))
+			userGroup.PUT("", userAPI.EditUser, middle.RolePermission(types.RoleUser))
+			userGroup.DELETE("", userAPI.DeleteUser, middle.RolePermission(types.RoleRoot))
+			userGroup.GET("", userAPI.GetUserList, middle.RolePermission(types.RoleRoot))
 		}
 
 		pushGroup := apiGroup.Group("/push", middle.RolePermission(types.RoleAdmin))
 		{
-			pushGroup.GET("/list", pushApi.GetPushList)
-			pushGroup.GET("", pushApi.GetPushByID)
-			pushGroup.POST("", pushApi.AddPushConfig)
-			pushGroup.PUT("", pushApi.UpdatePushConfig)
-			pushGroup.DELETE("", pushApi.DeletePushConfig)
+			pushGroup.GET("/list", pushAPI.GetPushList)
+			pushGroup.GET("", pushAPI.GetPushByID)
+			pushGroup.POST("", pushAPI.AddPushConfig)
+			pushGroup.PUT("", pushAPI.UpdatePushConfig)
+			pushGroup.DELETE("", pushAPI.DeletePushConfig)
 		}
 
 		eventGroup := apiGroup.Group("/event", middle.RolePermission(types.RoleAdmin))
 		{
-			eventGroup.GET("", eventApi.GetEventList)
+			eventGroup.GET("", eventAPI.GetEventList)
 		}
 
 		permissionGroup := apiGroup.Group("/permission", middle.RolePermission(types.RoleRoot))
 		{
-			permissionGroup.GET("/list", permissionApi.GetPermissionList)
-			permissionGroup.PUT("", permissionApi.EditPermssion, ProcessWaitCond.WaitTriggerMiddel)
+			permissionGroup.GET("/list", permissionAPI.GetPermissionList)
+			permissionGroup.PUT("", permissionAPI.EditPermssion, ProcessWaitCond.WaitTriggerMiddel)
 		}
 
 		logGroup := apiGroup.Group("/log", middle.RolePermission(types.RoleUser))
 		{
-			logGroup.POST("", logApi.GetLog)
-			logGroup.GET("/running", logApi.GetRunningLog)
+			logGroup.POST("", logAPI.GetLog)
+			logGroup.GET("/running", logAPI.GetRunningLog)
 		}
 
 		configGroup := apiGroup.Group("/config", middle.RolePermission(types.RoleRoot))
 		{
-			configGroup.GET("", configApi.GetSystemConfiguration)
-			configGroup.PUT("", configApi.SetSystemConfiguration)
+			configGroup.GET("", configAPI.GetSystemConfiguration)
+			configGroup.PUT("", configAPI.SetSystemConfiguration)
 		}
 		metricGroup := apiGroup.Group("/metric", middle.RolePermission(types.RoleAdmin))
 		{
-			metricGroup.GET("/log", metricApi.GetLogicStatsticMetric)
-			metricGroup.GET("/performce", metricApi.GetPerformceUsage)
+			metricGroup.GET("/log", metricAPI.GetLogicStatsticMetric)
+			metricGroup.GET("/performce", metricAPI.GetPerformceUsage)
 		}
 	}
 	return r

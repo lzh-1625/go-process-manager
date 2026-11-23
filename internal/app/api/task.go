@@ -10,17 +10,17 @@ import (
 	"github.com/lzh-1625/go_process_manager/internal/app/types"
 )
 
-type TaskApi struct {
+type TaskAPI struct {
 	taskLogic *logic.TaskLogic
 }
 
-func NewTaskApi(taskLogic *logic.TaskLogic) *TaskApi {
-	return &TaskApi{
+func NewTaskAPI(taskLogic *logic.TaskLogic) *TaskAPI {
+	return &TaskAPI{
 		taskLogic: taskLogic,
 	}
 }
 
-func (t *TaskApi) CreateTask(ctx *echo.Context) error {
+func (t *TaskAPI) CreateTask(ctx *echo.Context) error {
 	var req model.Task
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -28,7 +28,7 @@ func (t *TaskApi) CreateTask(ctx *echo.Context) error {
 	return t.taskLogic.CreateTask(req)
 }
 
-func (t *TaskApi) GetTaskByID(ctx *echo.Context) error {
+func (t *TaskAPI) GetTaskByID(ctx *echo.Context) error {
 	var req struct {
 		ID int `query:"id"`
 	}
@@ -46,7 +46,7 @@ func (t *TaskApi) GetTaskByID(ctx *echo.Context) error {
 	})
 }
 
-func (t *TaskApi) GetTaskList(ctx *echo.Context) error {
+func (t *TaskAPI) GetTaskList(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, model.Response[[]model.TaskVo]{
 		Data:    t.taskLogic.GetAllTaskJob(),
 		Message: "success",
@@ -54,7 +54,7 @@ func (t *TaskApi) GetTaskList(ctx *echo.Context) error {
 	})
 }
 
-func (t *TaskApi) DeleteTaskByID(ctx *echo.Context) error {
+func (t *TaskAPI) DeleteTaskByID(ctx *echo.Context) error {
 	var req struct {
 		ID int `query:"id"`
 	}
@@ -64,7 +64,7 @@ func (t *TaskApi) DeleteTaskByID(ctx *echo.Context) error {
 	return t.taskLogic.DeleteTask(req.ID)
 }
 
-func (t *TaskApi) StartTask(ctx *echo.Context) error {
+func (t *TaskAPI) StartTask(ctx *echo.Context) error {
 	var req struct {
 		ID int `query:"id"`
 	}
@@ -77,7 +77,7 @@ func (t *TaskApi) StartTask(ctx *echo.Context) error {
 	return nil
 }
 
-func (t *TaskApi) StopTask(ctx *echo.Context) error {
+func (t *TaskAPI) StopTask(ctx *echo.Context) error {
 	var req struct {
 		ID int `query:"id"`
 	}
@@ -87,7 +87,7 @@ func (t *TaskApi) StopTask(ctx *echo.Context) error {
 	return t.taskLogic.StopTaskJob(req.ID)
 }
 
-func (t *TaskApi) EditTask(ctx *echo.Context) error {
+func (t *TaskAPI) EditTask(ctx *echo.Context) error {
 	var req model.Task
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -96,16 +96,16 @@ func (t *TaskApi) EditTask(ctx *echo.Context) error {
 	return t.taskLogic.EditTask(&req)
 }
 
-func (t *TaskApi) RunTaskByKey(ctx *echo.Context) error {
+func (t *TaskAPI) RunTaskByKey(ctx *echo.Context) error {
 	return t.taskLogic.RunTaskByKey(context.TODO(), ctx.Param("key"))
 }
 
-func (t *TaskApi) CreateTaskApiKey(ctx *echo.Context) error {
+func (t *TaskAPI) CreateTaskAPIKey(ctx *echo.Context) error {
 	var req struct {
 		ID int `query:"id"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err
 	}
-	return t.taskLogic.CreateApiKey(req.ID)
+	return t.taskLogic.CreateAPIKey(req.ID)
 }

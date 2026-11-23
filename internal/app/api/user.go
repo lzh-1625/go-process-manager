@@ -11,17 +11,17 @@ import (
 	"github.com/lzh-1625/go_process_manager/utils"
 )
 
-type UserApi struct {
+type UserAPI struct {
 	userLogic *logic.UserLogic
 }
 
-func NewUserApi(userLogic *logic.UserLogic) *UserApi {
-	return &UserApi{
+func NewUserAPI(userLogic *logic.UserLogic) *UserAPI {
+	return &UserAPI{
 		userLogic: userLogic,
 	}
 }
 
-func (u *UserApi) LoginHandler(ctx *echo.Context) error {
+func (u *UserAPI) LoginHandler(ctx *echo.Context) error {
 	var req model.LoginHandlerReq
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -48,7 +48,7 @@ func (u *UserApi) LoginHandler(ctx *echo.Context) error {
 	})
 }
 
-func (u *UserApi) CreateUser(ctx *echo.Context) (err error) {
+func (u *UserAPI) CreateUser(ctx *echo.Context) (err error) {
 	var req model.User
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -57,7 +57,7 @@ func (u *UserApi) CreateUser(ctx *echo.Context) (err error) {
 	return
 }
 
-func (u *UserApi) EditUser(ctx *echo.Context) (err error) {
+func (u *UserAPI) EditUser(ctx *echo.Context) (err error) {
 	var req model.User
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -66,7 +66,7 @@ func (u *UserApi) EditUser(ctx *echo.Context) (err error) {
 	return
 }
 
-func (u *UserApi) DeleteUser(ctx *echo.Context) (err error) {
+func (u *UserAPI) DeleteUser(ctx *echo.Context) (err error) {
 	var req struct {
 		Account string `query:"account"`
 	}
@@ -77,7 +77,7 @@ func (u *UserApi) DeleteUser(ctx *echo.Context) (err error) {
 	return
 }
 
-func (u *UserApi) GetUserList(ctx *echo.Context) error {
+func (u *UserAPI) GetUserList(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, model.Response[[]*model.User]{
 		Data:    u.userLogic.GetUserList(),
 		Message: "success",

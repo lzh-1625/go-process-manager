@@ -43,7 +43,7 @@ defineExpose({
 });
 
 const getConfig = () => {
-  return getProcessConfig(props.data.uuid).then((e) => {
+  return getProcessConfig(props.data.uuid, props.data.node).then((e) => {
     // 使用 Object.assign 来更新响应式对象，而不是替换它
     if (e.data) {
       Object.assign(configForm.value, e.data);
@@ -97,7 +97,7 @@ const editConfig = () => {
   // 将环境变量转换为字符串格式
   configForm.value.env = getEnvString();
 
-  putProcessConfig(configForm.value).then((e) => {
+  putProcessConfig(configForm.value, props.data.node).then((e) => {
     if (e.code === 0) {
       snackbarStore.showSuccessMessage("sucess");
       dialog.value = false; // 成功后通常会关闭对话框

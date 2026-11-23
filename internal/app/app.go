@@ -26,6 +26,7 @@ func NewApp(ctx context.Context, opts ...fx.Option) *fx.App {
 			processCtlLogic *logic.ProcessCtlLogic,
 			taskLogic *logic.TaskLogic,
 			logHandler *logic.LogHandler,
+			clusterClient *logic.ClusterClient,
 			eventLogic *logic.EventLogic,
 		) {
 			c := cron.New()
@@ -52,6 +53,9 @@ func NewApp(ctx context.Context, opts ...fx.Option) *fx.App {
 					taskLogic.InitTaskJob()
 					processCtlLogic.SetProcessStateHandler(taskLogic.RunTaskByTriggerEvent)
 					processCtlLogic.ProcessInit()
+					if config.CF.ClusterMasterURL != "" {
+						go clusterClient.RegisterWithRetry(ctx, config.CF.ClusterMasterURL)
+					}
 					return nil
 				},
 				OnStop: func(ctx context.Context) error {

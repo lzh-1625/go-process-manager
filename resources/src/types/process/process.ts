@@ -1,4 +1,5 @@
 export interface ProcessItem {
+  node?: string;
   name: string;
   uuid: number;
   startTime: string;

@@ -13,6 +13,7 @@ type Process struct {
 	MemoryLimit       *float32 `gorm:"column:memory_limit" json:"memoryLimit"`
 	CpuLimit          *float32 `gorm:"column:cpu_limit" json:"cpuLimit"`
 	Env               string   `gorm:"column:env" json:"env"`
+	Node              string   `gorm:"-" json:"node"`
 }
 
 func (*Process) TableName() string {

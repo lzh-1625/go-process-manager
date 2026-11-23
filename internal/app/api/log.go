@@ -12,20 +12,20 @@ import (
 	"github.com/lzh-1625/go_process_manager/internal/app/types"
 )
 
-type LogApi struct {
+type LogAPI struct {
 	permissionLogic *logic.PermissionLogic
 	ILogLogic       search.ILogLogic
 	logHandler      *logic.LogHandler
 }
 
-func NewLogApi(permissionLogic *logic.PermissionLogic, ILogLogic search.ILogLogic) *LogApi {
-	return &LogApi{
+func NewLogAPI(permissionLogic *logic.PermissionLogic, ILogLogic search.ILogLogic) *LogAPI {
+	return &LogAPI{
 		permissionLogic: permissionLogic,
 		ILogLogic:       ILogLogic,
 	}
 }
 
-func (a *LogApi) GetLog(ctx *echo.Context) error {
+func (a *LogAPI) GetLog(ctx *echo.Context) error {
 	var req model.GetLogReq
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -59,6 +59,6 @@ func (a *LogApi) GetLog(ctx *echo.Context) error {
 	})
 }
 
-func (a *LogApi) GetRunningLog(ctx *echo.Context) error {
+func (a *LogAPI) GetRunningLog(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, a.logHandler.GetRunning())
 }

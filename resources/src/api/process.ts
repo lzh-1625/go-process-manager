@@ -17,28 +17,28 @@ export function startProcessAll() {
   return api.put("/process/all", {  }).then((res) => res);
 }
 
-export function killProcess(uuid, sigkill = false) {
-  return api.delete("/process", { uuid, sigkill }).then((res) => res);
+export function killProcess(uuid: number, sigkill = false, node?: string) {
+  return api.delete("/process", { uuid, sigkill, node: node || undefined }).then((res) => res);
 }
 
-export function startProcess(uuid) {
-  return api.put("/process", { uuid }).then((res) => res);
+export function startProcess(uuid: number, node?: string) {
+  return api.put("/process", { uuid, node: node || undefined }).then((res) => res);
 }
 
 export function getContorl(uuid: number, time: number) {
   return api.get("/process/control", { uuid, time }).then((res) => res);
 }
 
-export function getProcessConfig(uuid) {
-  return api.get<ProcessConfig>("/process/config", { uuid }).then((res) => res);
+export function getProcessConfig(uuid: number, node?: string) {
+  return api.get<ProcessConfig>("/process/config", { uuid, node: node || undefined });
 }
 
 export function deleteProcessConfig(uuid) {
   return api.delete("/process/config", { uuid }).then((res) => res);
 }
 
-export function putProcessConfig(data) {
-  return api.put("/process/config", data).then((res) => res);
+export function putProcessConfig(data: Partial<ProcessConfig>, node?: string) {
+  return api.put("/process/config", { ...data, node: node || undefined });
 }
 
 export function postProcessConfig(data) {

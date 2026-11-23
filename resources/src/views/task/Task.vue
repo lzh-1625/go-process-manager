@@ -196,6 +196,7 @@ import { useSnackbarStore } from "~/src/stores/snackbarStore";
 import axios from "axios";
 import { onBeforeUnmount } from "vue";
 import { TaskItem } from "~/src/types/tassk/task";
+import type { ProcessItem } from "~/src/types/process/process";
 
 const { t } = useI18n();
 const snackbarStore = useSnackbarStore();
@@ -205,7 +206,13 @@ const taskForm = ref<Partial<TaskItem>>({});
 const isAdd = ref(false);
 
 const taskSelect = ref<any[]>([]);
-const processSelect = ref<any[]>([]);
+const processes = ref<ProcessItem[]>([]);
+const processSelect = computed(() => [
+  ...processes.value
+    .filter((process) => !process.node)
+    .map((process) => ({ name: process.name, value: process.uuid })),
+  { name: t("common.none"), value: null },
+]);
 const eventSelect = ref<any[]>([]);
 const operationSelect = ref<any[]>([]);
 const conditionSelect = ref<any[]>([]);
@@ -389,16 +396,7 @@ const initTask = () => {
   }));
   getProcessList().then((resp) => {
     if (resp.code == 0) {
-      processSelect.value = resp.data!.map((e) => {
-        return {
-          name: e.name,
-          value: e.uuid,
-        };
-      });
-      processSelect.value.push({
-        name: t("common.none"),
-        value: null,
-      });
+      processes.value = resp.data ?? [];
     }
   });
 };

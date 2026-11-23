@@ -27,7 +27,7 @@ func (t *TaskRepository) GetTaskByID(id int) (result *model.Task, err error) {
 }
 
 func (t *TaskRepository) GetTaskByKey(key string) (result *model.Task, err error) {
-	result, err = t.query.Task.Where(t.query.Task.Key.Eq(key), t.query.Task.ApiEnable.Is(true)).First()
+	result, err = t.query.Task.Where(t.query.Task.Key.Eq(key), t.query.Task.APIEnable.Is(true)).First()
 	return
 }
 

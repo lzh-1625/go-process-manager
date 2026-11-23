@@ -16,7 +16,7 @@ type Task struct {
 	OperationTarget int                 `gorm:"column:operation_target;NOT NULL" json:"operationTarget" `
 	CronExpression  string              `gorm:"column:cron;" json:"cron" `
 	Enable          bool                `gorm:"column:enable;" json:"enable" `
-	ApiEnable       bool                `gorm:"column:api_enable;" json:"apiEnable" `
+	APIEnable       bool                `gorm:"column:api_enable;" json:"apiEnable" `
 	Key             *string             `gorm:"column:key;" json:"key" `
 }
 

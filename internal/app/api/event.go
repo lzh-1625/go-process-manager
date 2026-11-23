@@ -8,17 +8,17 @@ import (
 	"github.com/lzh-1625/go_process_manager/internal/app/model"
 )
 
-type EventApi struct {
+type EventAPI struct {
 	eventLogic *logic.EventLogic
 }
 
-func NewEventApi(eventLogic *logic.EventLogic) *EventApi {
-	return &EventApi{
+func NewEventAPI(eventLogic *logic.EventLogic) *EventAPI {
+	return &EventAPI{
 		eventLogic: eventLogic,
 	}
 }
 
-func (e *EventApi) GetEventList(ctx *echo.Context) error {
+func (e *EventAPI) GetEventList(ctx *echo.Context) error {
 	var req model.EventListReq
 	if err := ctx.Bind(&req); err != nil {
 		return err

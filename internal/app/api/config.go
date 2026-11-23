@@ -9,26 +9,26 @@ import (
 	"github.com/lzh-1625/go_process_manager/internal/app/repository/search"
 )
 
-type ConfigApi struct {
+type ConfigAPI struct {
 	configLogic *logic.ConfigLogic
 	ILogLogic   search.ILogLogic
 }
 
-func NewConfigApi(configLogic *logic.ConfigLogic, ILogLogic search.ILogLogic) *ConfigApi {
-	return &ConfigApi{
+func NewConfigAPI(configLogic *logic.ConfigLogic, ILogLogic search.ILogLogic) *ConfigAPI {
+	return &ConfigAPI{
 		configLogic: configLogic,
 		ILogLogic:   ILogLogic,
 	}
 }
 
-func (c *ConfigApi) GetSystemConfiguration(ctx *echo.Context) error {
+func (c *ConfigAPI) GetSystemConfiguration(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, model.Response[[]model.SystemConfigurationVo]{
 		Data:    c.configLogic.GetSystemConfiguration(),
 		Message: "success",
 	})
 }
 
-func (c *ConfigApi) SetSystemConfiguration(ctx *echo.Context) error {
+func (c *ConfigAPI) SetSystemConfiguration(ctx *echo.Context) error {
 	req := map[string]string{}
 	if err := ctx.Bind(&req); err != nil {
 		return err

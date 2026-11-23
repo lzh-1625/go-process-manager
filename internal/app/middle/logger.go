@@ -82,7 +82,7 @@ func (e *EventLoggerMiddleware) EventLogger(next echo.HandlerFunc) echo.HandlerF
 		e.eventLogic.Create(
 			c.Request().Method,
 			user,
-			types.EventApiRequest,
+			types.EventAPIRequest,
 			"uri", c.Request().URL.Path,
 			"method", c.Request().Method,
 			"status", strconv.Itoa(func() int { _, s := echo.ResolveResponseStatus(c.Response(), err); return s }()),

@@ -148,7 +148,7 @@ func (t *TaskLogic) EditTask(data *model.Task) error {
 	if tj.Running {
 		return errors.New("can't edit running task")
 	}
-	if data.ApiEnable && data.Key == nil {
+	if data.APIEnable && data.Key == nil {
 		data.Key = new(utils.RandString(10))
 	}
 
@@ -167,8 +167,8 @@ func (t *TaskLogic) EditTask(data *model.Task) error {
 	return nil
 }
 
-// CreateApiKey creates an API key that can trigger a task.
-func (t *TaskLogic) CreateApiKey(id int) error {
+// CreateAPIKey creates an API key that can trigger a task.
+func (t *TaskLogic) CreateAPIKey(id int) error {
 	data, err := t.taskRepository.GetTaskByID(id)
 	if err != nil {
 		return err

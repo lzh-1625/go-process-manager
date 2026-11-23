@@ -2,7 +2,7 @@
   <v-container fluid class="py-6 px-8 rounded-lg">
     <!-- 主体网格 -->
     <div v-if="processData && processData.length > 0" class="flex-grid">
-      <v-card v-for="(i, v) in processData" :key="i.uuid" class="responsive-box">
+      <v-card v-for="(i, v) in processData" :key="processKey(i)" class="responsive-box">
         <ProcessCard :data="i" :index="v" />
       </v-card>
     </div>
@@ -137,6 +137,7 @@ import { useSnackbarStore } from "~/src/stores/snackbarStore";
 import { ProcessItem } from "~/src/types/process/process";
 import {
   detectProcessChanges,
+  processKey,
   type ProcessChange,
 } from "~/src/utils/processNotifications";
 type CreateHandle = {

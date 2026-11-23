@@ -9,17 +9,17 @@ import (
 	"github.com/lzh-1625/go_process_manager/internal/app/types"
 )
 
-type PermissionApi struct {
+type PermissionAPI struct {
 	permissionLogic *logic.PermissionLogic
 }
 
-func NewPermissionApi(permissionLogic *logic.PermissionLogic) *PermissionApi {
-	return &PermissionApi{
+func NewPermissionAPI(permissionLogic *logic.PermissionLogic) *PermissionAPI {
+	return &PermissionAPI{
 		permissionLogic: permissionLogic,
 	}
 }
 
-func (p *PermissionApi) EditPermssion(ctx *echo.Context) error {
+func (p *PermissionAPI) EditPermssion(ctx *echo.Context) error {
 	var req model.Permission
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -27,7 +27,7 @@ func (p *PermissionApi) EditPermssion(ctx *echo.Context) error {
 	return p.permissionLogic.EditPermssion(req)
 }
 
-func (p *PermissionApi) GetPermissionList(ctx *echo.Context) error {
+func (p *PermissionAPI) GetPermissionList(ctx *echo.Context) error {
 	var req struct {
 		Account string `query:"account"`
 	}
@@ -41,9 +41,12 @@ func (p *PermissionApi) GetPermissionList(ctx *echo.Context) error {
 	})
 }
 
-func (p *PermissionApi) hasOprPermission(c *echo.Context, uuid int, op types.OprPermission) bool {
+func (p *PermissionAPI) hasOprPermission(c *echo.Context, uuid int, op types.OprPermission, node string) bool {
 	if isAdmin(c) {
 		return true
+	}
+	if node != "" {
+		return false
 	}
 	per := p.permissionLogic.GetPermission(
 		getUserName(c),

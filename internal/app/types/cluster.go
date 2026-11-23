@@ -1,0 +1,15 @@
+package types
+
+type ClusterMessageType uint
+
+const (
+	ClusterMessageSuccess ClusterMessageType = iota + 1
+	ClusterMessageFailed
+	ClusterMessageProcessListPush
+	ClusterMessageProcessOperation
+	ClusterMessageProcessGetConfig
+	ClusterMessageProcessSetConfig
+	ClusterMessageProcessTerminalData
+	ClusterMessageProcessTerminalConnect
+	ClusterMessageProcessTerminalDisconnect
+)

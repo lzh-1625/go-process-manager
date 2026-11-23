@@ -10,18 +10,19 @@ import (
 	"go.uber.org/fx"
 )
 
-var ApiModule = fx.Options(
+var APIModule = fx.Options(
 	fx.Provide(
-		api.NewWsApi,
-		api.NewProcApi,
-		api.NewTaskApi,
-		api.NewUserApi,
-		api.NewPushApi,
-		api.NewEventApi,
-		api.NewPermissionApi,
-		api.NewLogApi,
-		api.NewConfigApi,
-		api.NewMetricApi,
+		api.NewWsAPI,
+		api.NewProcAPI,
+		api.NewTaskAPI,
+		api.NewUserAPI,
+		api.NewPushAPI,
+		api.NewEventAPI,
+		api.NewPermissionAPI,
+		api.NewLogAPI,
+		api.NewConfigAPI,
+		api.NewMetricAPI,
+		api.NewClusterAPI,
 	),
 )
 
@@ -45,6 +46,8 @@ var LogicModule = fx.Options(
 		logic.NewProcessCtlLogic,
 		logic.NewWsShareLogic,
 		logic.NewLogHandler,
+		logic.NewClusterClient,
+		logic.NewClusterMaster,
 	),
 )
 
@@ -80,7 +83,7 @@ var CliModule = fx.Options(
 )
 
 var Module = fx.Options(
-	ApiModule,
+	APIModule,
 	MiddlewareModule,
 	LogicModule,
 	RepositoryModule,

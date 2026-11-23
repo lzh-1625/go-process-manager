@@ -18,6 +18,7 @@ var whiteList = []string{
 	"/api/user/register/admin",
 	"/api/task/api-key/",
 	"/api/ws/share",
+	"/api/cluster",
 }
 
 func NewAuthMiddleware(userLogic *logic.UserLogic) *AuthMiddleware {

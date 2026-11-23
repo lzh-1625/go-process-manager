@@ -8,17 +8,17 @@ import (
 	"github.com/lzh-1625/go_process_manager/internal/app/model"
 )
 
-type PushApi struct {
+type PushAPI struct {
 	pushLogic *logic.PushLogic
 }
 
-func NewPushApi(pushLogic *logic.PushLogic) *PushApi {
-	return &PushApi{
+func NewPushAPI(pushLogic *logic.PushLogic) *PushAPI {
+	return &PushAPI{
 		pushLogic: pushLogic,
 	}
 }
 
-func (p *PushApi) GetPushList(ctx *echo.Context) error {
+func (p *PushAPI) GetPushList(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, model.Response[[]*model.Push]{
 		Data:    p.pushLogic.GetPushList(),
 		Message: "success",
@@ -26,7 +26,7 @@ func (p *PushApi) GetPushList(ctx *echo.Context) error {
 	})
 }
 
-func (p *PushApi) GetPushByID(ctx *echo.Context) error {
+func (p *PushAPI) GetPushByID(ctx *echo.Context) error {
 	var req struct {
 		ID int `query:"id"`
 	}
@@ -40,7 +40,7 @@ func (p *PushApi) GetPushByID(ctx *echo.Context) error {
 	})
 }
 
-func (p *PushApi) AddPushConfig(ctx *echo.Context) error {
+func (p *PushAPI) AddPushConfig(ctx *echo.Context) error {
 	var req model.Push
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -48,7 +48,7 @@ func (p *PushApi) AddPushConfig(ctx *echo.Context) error {
 	return p.pushLogic.AddPushConfig(req)
 }
 
-func (p *PushApi) UpdatePushConfig(ctx *echo.Context) error {
+func (p *PushAPI) UpdatePushConfig(ctx *echo.Context) error {
 	var req model.Push
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -56,7 +56,7 @@ func (p *PushApi) UpdatePushConfig(ctx *echo.Context) error {
 	return p.pushLogic.UpdatePushConfig(req)
 }
 
-func (p *PushApi) DeletePushConfig(ctx *echo.Context) error {
+func (p *PushAPI) DeletePushConfig(ctx *echo.Context) error {
 	var req struct {
 		ID int `query:"id"`
 	}

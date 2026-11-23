@@ -32,11 +32,13 @@ const chartTooltipStyle = computed(() =>
     ? { backgroundColor: "#2B323B", borderColor: "#4A5072" }
     : { backgroundColor: "#FFFFFF", borderColor: "#D0D4F1" }
 );
+const chartElement = ref<HTMLDivElement | null>(null);
 let chartInstance: echarts.ECharts | null = null;
 
 const snackbarStore = useSnackbarStore();
 const stopLoading = ref(false);
 const initEChart = () => {
+  if (!chartElement.value) return;
   props.data.usage.cpu = (props.data.usage.cpu ?? [0, 0]).map((num) =>
     parseFloat(num.toFixed(2))
   );
@@ -45,7 +47,7 @@ const initEChart = () => {
   );
   const cpu = props.data.usage.cpu[props.data.usage.cpu.length - 1] ?? "-";
   const mem = props.data.usage.mem[props.data.usage.mem.length - 1] ?? "-";
-  var myChart = echarts.init(document.getElementById("echarts" + props.data.uuid));
+  var myChart = echarts.init(chartElement.value);
   var option = {
     tooltip: {
       trigger: "axis",
@@ -178,7 +180,7 @@ type ConfigHandle = {
 const processConfigComponent = ref<ConfigHandle | null>(null);
 
 const handleStart = () => {
-  void startProcess(props.data.uuid);
+  void startProcess(props.data.uuid, props.data.node);
 };
 
 const handleStop = () => {
@@ -187,7 +189,7 @@ const handleStop = () => {
   }
 
   stopLoading.value = true;
-  killProcess(props.data.uuid, props.data.state.state === 4).finally(() => {
+  killProcess(props.data.uuid, props.data.state.state === 4, props.data.node).finally(() => {
     stopLoading.value = false;
   });
 };
@@ -206,7 +208,7 @@ onMounted(() => {
   window.addEventListener("resize", handleResize);
 
   // 监听图表容器大小变化
-  const chartEl = document.getElementById("echarts" + props.data.uuid);
+  const chartEl = chartElement.value;
   if (chartEl) {
     resizeObserver = new ResizeObserver(() => {
       handleResize();
@@ -394,8 +396,8 @@ const copyToken = async () => {
 </script>
 
 <template>
-  <div class="chart-container">
-    <!-- 顶部：进程名字 + 菜单 -->
+  <div class="chart-container" :class="{ 'has-node': props.data.node }">
+    <!-- 顶部：进程名字 + 节点或菜单 -->
     <div class="header">
       <div class="top-left">
         <v-icon
@@ -448,7 +450,7 @@ const copyToken = async () => {
             </v-icon>
           </template>
         </v-tooltip>
-        <span class="process-name">{{ props.data.name }}</span>
+        <span class="process-name text-truncate" :title="props.data.name">{{ props.data.name }}</span>
         <ProcessUserConnections :users="props.data.user" />
         <v-chip
           v-if="hasValidController"
@@ -461,7 +463,13 @@ const copyToken = async () => {
           {{ props.data.controller }}
         </v-chip>
       </div>
-      <div class="top-right" v-permission="1">
+      <span
+        v-if="props.data.node"
+        class="node-corner text-truncate"
+        :title="props.data.node"
+      >{{ props.data.node }}</span>
+
+      <div v-else v-permission="1">
         <v-menu bottom left>
           <template v-slot:activator="{ props }">
             <v-btn
@@ -497,7 +505,7 @@ const copyToken = async () => {
     </div>
 
     <!-- 中间：ECharts -->
-    <div :id="'echarts' + props.data.uuid" class="chart"></div>
+    <div ref="chartElement" class="chart"></div>
 
     <!-- 底部：按钮组 + 时间 -->
     <div class="footer">
@@ -741,12 +749,15 @@ const copyToken = async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   padding: 5px 5px;
   font-weight: bold;
   height: 30px; /* 顶部固定高度 */
 }
 
 .top-left {
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -770,7 +781,8 @@ const copyToken = async () => {
   justify-content: space-between;
   align-items: center;
   padding: 5px 10px;
-  height: 40px; /* 底部固定高度 */
+  min-height: 40px;
+  gap: 8px;
 }
 
 .bottom-left {
@@ -778,7 +790,30 @@ const copyToken = async () => {
   gap: 5px;
 }
 
+.chart-container.has-node {
+  overflow: visible;
+}
+
+.node-corner {
+  align-self: flex-start;
+  flex: 0 0 auto;
+  max-width: 45%;
+  /* Extend across the header and card padding to meet the outer corner. */
+  margin: -15px -15px 0 0;
+  padding: 5px 12px 8px 22px;
+  border-bottom-left-radius: 30px;
+  background: rgba(var(--v-theme-primary), 0.14);
+  color: rgb(var(--v-theme-primary));
+  font-size: 12px;
+  line-height: 16px;
+  text-align: right;
+}
+
 .bottom-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
   text-align: right;
 }
 </style>

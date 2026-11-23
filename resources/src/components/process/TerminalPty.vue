@@ -56,11 +56,13 @@ const initWebSocketPty = () => {
   const initialRows = Math.floor(xtermEl.value.clientHeight / 19);
   document.cookie = `Authorization=bearer ${localStorage.getItem("token")!}; path=/api/ws; SameSite=Lax`;
   const scheme = window.location.protocol === "https:" ? "wss" : "ws";
-  const baseUrl = `${scheme}://${window.location.hostname}:${window.location.port}/api/ws`;
-  // const baseUrl = `ws://${window.location.hostname}:8797/api/ws`;
-  const url = `${baseUrl}?uuid=${props.data.uuid}&cols=${initialCols}&rows=${initialRows}`;
+  const url = new URL(`${scheme}://${window.location.host}/api/ws`);
+  url.searchParams.set("uuid", String(props.data.uuid));
+  url.searchParams.set("cols", String(initialCols));
+  url.searchParams.set("rows", String(initialRows));
+  if (props.data.node) url.searchParams.set("node", props.data.node);
 
-  initSocket(url);
+  initSocket(url.toString());
 };
 
 const initSocket = (url: string) => {

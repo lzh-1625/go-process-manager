@@ -493,7 +493,7 @@ func TestTask(t *testing.T) {
 	app.Start(ctx)
 }
 
-func TestApi(t *testing.T) {
+func TestAPI(t *testing.T) {
 	config.CF.ConfigDir = t.TempDir()
 	config.CF.KillWaitTime = 1
 	ctx, cancel := context.WithCancel(context.Background())

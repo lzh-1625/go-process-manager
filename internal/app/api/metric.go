@@ -8,17 +8,17 @@ import (
 	"github.com/lzh-1625/go_process_manager/internal/app/model"
 )
 
-type MetricApi struct {
+type MetricAPI struct {
 	metricLogic *logic.MetricLogic
 }
 
-func NewMetricApi(metricLogic *logic.MetricLogic) *MetricApi {
-	return &MetricApi{
+func NewMetricAPI(metricLogic *logic.MetricLogic) *MetricAPI {
+	return &MetricAPI{
 		metricLogic: metricLogic,
 	}
 }
 
-func (m *MetricApi) GetPerformceUsage(ctx *echo.Context) error {
+func (m *MetricAPI) GetPerformceUsage(ctx *echo.Context) error {
 	result, err := m.metricLogic.GetPerformceUsage()
 	if err != nil {
 		return err
@@ -30,7 +30,7 @@ func (m *MetricApi) GetPerformceUsage(ctx *echo.Context) error {
 	})
 }
 
-func (m *MetricApi) GetLogicStatsticMetric(ctx *echo.Context) error {
+func (m *MetricAPI) GetLogicStatsticMetric(ctx *echo.Context) error {
 	var req struct {
 		DateType int `query:"dateType"`
 	}

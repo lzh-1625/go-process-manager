@@ -15,24 +15,27 @@ import (
 	"github.com/lzh-1625/go_process_manager/utils"
 )
 
-type ProcApi struct {
+type ProcAPI struct {
 	processCtlLogic *logic.ProcessCtlLogic
 	wsShareLogic    *logic.WsShareLogic
-	permissionApi   *PermissionApi
+	permissionAPI   *PermissionAPI
+	clusterMaster   *logic.ClusterMaster
 }
 
-func NewProcApi(
+func NewProcAPI(
 	processCtlLogic *logic.ProcessCtlLogic,
 	wsShareLogic *logic.WsShareLogic,
-	permissionApi *PermissionApi) *ProcApi {
-	return &ProcApi{
+	permissionAPI *PermissionAPI,
+	clusterMaster *logic.ClusterMaster) *ProcAPI {
+	return &ProcAPI{
 		processCtlLogic: processCtlLogic,
 		wsShareLogic:    wsShareLogic,
-		permissionApi:   permissionApi,
+		permissionAPI:   permissionAPI,
+		clusterMaster:   clusterMaster,
 	}
 }
 
-func (p *ProcApi) CreateProcess(ctx *echo.Context) error {
+func (p *ProcAPI) CreateProcess(ctx *echo.Context) error {
 	var req model.Process
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -50,7 +53,7 @@ func (p *ProcApi) CreateProcess(ctx *echo.Context) error {
 	})
 }
 
-func (p *ProcApi) DeleteProcess(ctx *echo.Context) error {
+func (p *ProcAPI) DeleteProcess(ctx *echo.Context) error {
 	var req struct {
 		UUID int `query:"uuid"`
 	}
@@ -63,16 +66,25 @@ func (p *ProcApi) DeleteProcess(ctx *echo.Context) error {
 	return nil
 }
 
-func (p *ProcApi) KillProcess(ctx *echo.Context) error {
+func (p *ProcAPI) KillProcess(ctx *echo.Context) error {
 	var req struct {
-		UUID    int  `query:"uuid"`
-		SIGKILL bool `query:"sigkill"`
+		UUID    int    `query:"uuid"`
+		SIGKILL bool   `query:"sigkill"`
+		Node    string `query:"node"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err
 	}
-	if !p.permissionApi.hasOprPermission(ctx, req.UUID, types.OperationStop) {
+	if !p.permissionAPI.hasOprPermission(ctx, req.UUID, types.OperationStop, req.Node) {
 		return errors.New("not permission")
+	}
+	if req.Node != "" {
+		return p.clusterMaster.Do(req.Node, func(n *logic.Node) error {
+			if req.SIGKILL {
+				return n.Kill9(req.UUID)
+			}
+			return n.Kill(req.UUID)
+		})
 	}
 	proc, err := p.processCtlLogic.GetProcess(req.UUID)
 	if err != nil {
@@ -85,18 +97,23 @@ func (p *ProcApi) KillProcess(ctx *echo.Context) error {
 		}
 		return proc.Kill()
 	})
-
 }
 
-func (p *ProcApi) StartProcess(ctx *echo.Context) error {
+func (p *ProcAPI) StartProcess(ctx *echo.Context) error {
 	var req struct {
-		UUID int `json:"uuid"`
+		UUID int    `json:"uuid"`
+		Node string `query:"node"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err
 	}
-	if !p.permissionApi.hasOprPermission(ctx, req.UUID, types.OperationStart) {
+	if !p.permissionAPI.hasOprPermission(ctx, req.UUID, types.OperationStart, req.Node) {
 		return errors.New("not permission")
+	}
+	if req.Node != "" {
+		return p.clusterMaster.Do(req.Node, func(n *logic.Node) error {
+			return n.Start(req.UUID)
+		})
 	}
 	proc, err := p.processCtlLogic.GetProcess(req.UUID)
 	if err != nil {
@@ -111,7 +128,7 @@ func (p *ProcApi) StartProcess(ctx *echo.Context) error {
 	})
 }
 
-func (p *ProcApi) StartAllProcess(ctx *echo.Context) error {
+func (p *ProcAPI) StartAllProcess(ctx *echo.Context) error {
 	user := getUserName(ctx)
 	if isAdmin(ctx) {
 		p.processCtlLogic.ForEach(func(proc *process.Process) {
@@ -131,7 +148,7 @@ func (p *ProcApi) StartAllProcess(ctx *echo.Context) error {
 	return nil
 }
 
-func (p *ProcApi) KillAllProcess(ctx *echo.Context) error {
+func (p *ProcAPI) KillAllProcess(ctx *echo.Context) error {
 	user := getUserName(ctx)
 	wg := sync.WaitGroup{}
 	if isAdmin(ctx) {
@@ -157,10 +174,10 @@ func (p *ProcApi) KillAllProcess(ctx *echo.Context) error {
 	return nil
 }
 
-func (p *ProcApi) GetProcessList(ctx *echo.Context) error {
+func (p *ProcAPI) GetProcessList(ctx *echo.Context) error {
 	if isAdmin(ctx) {
 		return ctx.JSON(http.StatusOK, model.Response[[]model.ProcessInfo]{
-			Data:    p.processCtlLogic.GetProcessList(),
+			Data:    append(p.processCtlLogic.GetProcessList(), p.clusterMaster.GetProcessList()...),
 			Message: "success",
 			Code:    0,
 		})
@@ -173,35 +190,50 @@ func (p *ProcApi) GetProcessList(ctx *echo.Context) error {
 	}
 }
 
-func (p *ProcApi) UpdateProcessConfig(ctx *echo.Context) error {
+func (p *ProcAPI) UpdateProcessConfig(ctx *echo.Context) error {
 	var req model.Process
 	if err := ctx.Bind(&req); err != nil {
 		return err
 	}
+	if req.Node != "" {
+		return p.clusterMaster.Do(req.Node, func(n *logic.Node) error {
+			return n.SetProcessConfig(req)
+		})
+	}
 	return p.processCtlLogic.UpdateProcessConfig(req)
 }
 
-func (p *ProcApi) GetProcessConfig(ctx *echo.Context) error {
+func (p *ProcAPI) GetProcessConfig(ctx *echo.Context) error {
 	var req struct {
 		UUID int    `query:"uuid"`
 		Name string `query:"name"`
+		Node string `query:"node"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err
 	}
+
 	var data *model.Process
-	if req.UUID != 0 {
-		pc, err := p.processCtlLogic.GetProcessConfigByID(req.UUID)
-		if err != nil {
-			return err
-		}
-		data = pc
+	if req.Node != "" {
+		p.clusterMaster.Do(req.Node, func(n *logic.Node) (err error) {
+			data, err = n.GetProcessConfig(req.UUID)
+			return
+		})
 	} else {
-		pc, err := p.processCtlLogic.GetProcessConfigByName(req.Name)
-		if err != nil {
-			return err
+		if req.UUID != 0 {
+			pc, err := p.processCtlLogic.GetProcessConfigByID(req.UUID)
+			if err != nil {
+				return err
+			}
+			data = pc
+		} else {
+			pc, err := p.processCtlLogic.GetProcessConfigByName(req.Name)
+			if err != nil {
+				return err
+			}
+			data = pc
 		}
-		data = pc
+
 	}
 
 	return ctx.JSON(http.StatusOK, model.Response[*model.Process]{
@@ -211,7 +243,7 @@ func (p *ProcApi) GetProcessConfig(ctx *echo.Context) error {
 	})
 }
 
-func (p *ProcApi) ProcessControl(ctx *echo.Context) error {
+func (p *ProcAPI) ProcessControl(ctx *echo.Context) error {
 	var req struct {
 		UUID int `query:"uuid"`
 		Time int `query:"time"`
@@ -228,7 +260,7 @@ func (p *ProcApi) ProcessControl(ctx *echo.Context) error {
 	return nil
 }
 
-func (p *ProcApi) ProcessCreateShare(ctx *echo.Context) error {
+func (p *ProcAPI) ProcessCreateShare(ctx *echo.Context) error {
 	var req model.ProcessShare
 	if err := ctx.Bind(&req); err != nil {
 		return err

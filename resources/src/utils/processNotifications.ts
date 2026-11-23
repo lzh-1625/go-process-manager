@@ -14,6 +14,8 @@ export type ProcessChange =
   | (ProcessChangeBase & { type: "stopped" })
   | (ProcessChangeBase & { type: "warning"; info: string });
 
+export const processKey = (process: ProcessItem) => `${process.node || ""}:${process.uuid}`;
+
 const processChange = (
   type: Exclude<ProcessChange["type"], "warning">,
   process: ProcessItem,
@@ -24,11 +26,11 @@ export const detectProcessChanges = (
   current: ProcessItem[],
 ): ProcessChange[] => {
   const changes: ProcessChange[] = [];
-  const previousById = new Map(previous.map((process) => [process.uuid, process]));
-  const currentById = new Map(current.map((process) => [process.uuid, process]));
+  const previousById = new Map(previous.map((process) => [processKey(process), process]));
+  const currentById = new Map(current.map((process) => [processKey(process), process]));
 
   for (const process of current) {
-    if (!previousById.has(process.uuid)) {
+    if (!previousById.has(processKey(process))) {
       changes.push(processChange("created", process));
       if (process.state.state === ProcessState.Warning) {
         changes.push({
@@ -42,13 +44,13 @@ export const detectProcessChanges = (
   }
 
   for (const process of previous) {
-    if (!currentById.has(process.uuid)) {
+    if (!currentById.has(processKey(process))) {
       changes.push(processChange("deleted", process));
     }
   }
 
   for (const process of current) {
-    const oldProcess = previousById.get(process.uuid);
+    const oldProcess = previousById.get(processKey(process));
     if (!oldProcess || oldProcess.state.state === process.state.state) {
       if (
         oldProcess?.state.state === ProcessState.Warning &&
