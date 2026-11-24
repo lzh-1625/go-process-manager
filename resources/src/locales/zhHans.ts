@@ -88,6 +88,11 @@ export default {
     processing: "正在处理",
   },
   processPage: {
+    filter: "筛选",
+    node: "节点",
+    localNode: "本机",
+    clearFilters: "清除筛选",
+    noMatches: "没有匹配的进程",
     title: "进程管理",
     noProcess: "暂无进程",
     createFirst: "先创建你的第一个进程",

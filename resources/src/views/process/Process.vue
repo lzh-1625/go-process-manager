@@ -1,10 +1,40 @@
 <template>
   <v-container fluid class="py-6 px-8 rounded-lg">
+    <div v-if="processData?.length" class="toolbar">
+      <component :is="xs ? VBottomSheet : VMenu" v-model="filterOpen"
+        v-bind="xs ? {} : { location: 'bottom end', offset: 6, closeOnContentClick: false }">
+        <template #activator="{ props }">
+          <v-btn v-bind="props" variant="text" prepend-icon="mdi-filter-variant"
+            :color="activeFilters ? 'primary' : undefined">
+            {{ $t("processPage.filter") }}{{ activeFilters ? ` · ${activeFilters}` : "" }}
+          </v-btn>
+        </template>
+        <v-card class="pa-4" :width="xs ? '100%' : 300">
+          <v-text-field v-model="nameFilter" :label="$t('processCreatePage.processName')"
+            prepend-inner-icon="mdi-magnify" variant="outlined" density="compact"
+            clearable hide-details class="mb-4" />
+          <v-select v-model="nodeFilter" :items="nodeOptions" :label="$t('processPage.node')"
+            variant="outlined" density="compact" clearable hide-details />
+          <div class="d-flex justify-space-between mt-3">
+            <v-btn variant="text" :disabled="!activeFilters" @click="clearFilters">
+              {{ $t("processPage.clearFilters") }}
+            </v-btn>
+            <v-btn variant="text" color="primary" @click="filterOpen = false">{{ $t("common.close") }}</v-btn>
+          </div>
+        </v-card>
+      </component>
+    </div>
+
     <!-- 主体网格 -->
-    <div v-if="processData && processData.length > 0" class="flex-grid">
-      <v-card v-for="(i, v) in processData" :key="processKey(i)" class="responsive-box">
+    <div v-if="visibleProcesses.length" class="flex-grid">
+      <v-card v-for="(i, v) in visibleProcesses" :key="processKey(i)" class="responsive-box">
         <ProcessCard :data="i" :index="v" />
       </v-card>
+    </div>
+
+    <div v-else-if="processData?.length" class="text-center py-12">
+      <p class="mb-3">{{ $t("processPage.noMatches") }}</p>
+      <v-btn variant="text" color="primary" @click="clearFilters">{{ $t("processPage.clearFilters") }}</v-btn>
     </div>
 
     <!-- 空状态界面 -->
@@ -124,6 +154,8 @@
 </template>
 
 <script setup lang="ts">
+import { useDisplay } from "vuetify";
+import { VBottomSheet, VMenu } from "vuetify/components";
 import { useI18n } from "vue-i18n";
 import ProcessCard from "@/components/process/ProcessCard.vue";
 import axios from "axios";
@@ -149,6 +181,27 @@ const processData = ref<ProcessItem[]>();
 const localProcessCount = computed(() => processData.value?.filter(item => !item.node).length ?? 0);
 
 const { t } = useI18n();
+const { xs } = useDisplay();
+const filterOpen = ref(false);
+const nameFilter = ref<string | null>("");
+const nodeFilter = ref<string | null>(null);
+const query = computed(() => (nameFilter.value ?? "").trim().toLowerCase());
+const activeFilters = computed(() => Number(Boolean(query.value)) + Number(nodeFilter.value !== null));
+const nodeOptions = computed(() =>
+  [...new Set((processData.value ?? []).map(item => item.node ?? ""))].map(node => ({
+    title: node || t("processPage.localNode"),
+    value: node,
+  })),
+);
+const visibleProcesses = computed(() => (processData.value ?? []).filter(item =>
+  (nodeFilter.value === null || (item.node ?? "") === nodeFilter.value) &&
+  item.name.toLowerCase().includes(query.value),
+));
+const clearFilters = () => {
+  nameFilter.value = "";
+  nodeFilter.value = null;
+};
+
 const snackbarStore = useSnackbarStore();
 const startingAll = ref(false);
 const killingAll = ref(false);
@@ -161,7 +214,10 @@ const version = ref(0);
 let previousProcessData: ProcessItem[] | null = null;
 
 const sortProcessData = (items?: ProcessItem[]) =>
-  [...(items || [])].sort((a, b) => a.name.localeCompare(b.name));
+  [...(items || [])].sort(
+    (a, b) =>
+      (a.node ?? "").localeCompare(b.node ?? "") || a.name.localeCompare(b.name),
+  );
 
 const snapshotProcessData = (items: ProcessItem[]) =>
   items.map((item) => ({

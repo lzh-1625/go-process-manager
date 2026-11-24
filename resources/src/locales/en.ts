@@ -91,6 +91,11 @@ export default {
   },
 
   processPage: {
+    filter: "Filter",
+    node: "Node",
+    localNode: "host",
+    clearFilters: "Clear filters",
+    noMatches: "No matching processes",
     title: "Process Manager",
     noProcess: "No processes yet",
     createFirst: "Create your first process",
