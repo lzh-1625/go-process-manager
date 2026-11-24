@@ -75,7 +75,6 @@
     </div>
   </div>
 
-
   <v-dialog v-model="dialogDelete" max-width="480">
     <v-card class="rounded-xl">
       <v-card-title class="text-h6 font-weight-medium">{{ $t('sharePage.confirmDelete') }}</v-card-title>
@@ -104,7 +103,7 @@ import { getProcessList } from "~/src/api/process";
 import { useSnackbarStore } from "~/src/stores/snackbarStore";
 import { copyText } from "~/src/utils/clipboard";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const snackbarStore = useSnackbarStore();
 
 const loading = ref(false);
@@ -143,7 +142,7 @@ const handlePageChange = (page) => {
 
 const timeHandler = (t) => {
   if (!t) return "-";
-  return new Date(t).toLocaleString("zh-CN", {
+  return new Date(t).toLocaleString(locale.value === "zhHans" ? "zh-Hans" : locale.value, {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -216,33 +215,6 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.v-table {
-  table {
-    padding: 4px;
-    padding-bottom: 8px;
-
-    th {
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    td {
-      border-bottom: 0 !important;
-    }
-
-    tbody {
-      tr {
-        transition: box-shadow 0.2s, transform 0.2s;
-
-        &:not(.v-data-table__selected):hover {
-          box-shadow: 0 3px 15px -2px rgba(0, 0, 0, 0.12);
-          transform: translateY(-4px);
-        }
-      }
-    }
-  }
-}
-
 .v-card-title {
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }

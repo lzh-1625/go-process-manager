@@ -3,7 +3,7 @@
     fullscreen
     v-model="dialog"
     transition="dialog-bottom-transition"
-    @after-leave="cleanup"
+    @after-leave="!dialog && cleanup()"
   >
     <div class="lcv">
       <!-- 顶部工具栏 -->
@@ -23,7 +23,7 @@
           variant="tonal"
           color="primary"
           :loading="loadingAbove"
-          :disabled="loadingAbove"
+          :disabled="initialLoading || !allLogs.length || loadingAbove"
           prepend-icon="mdi-chevron-double-up"
           @click="loadMoreAbove"
         >
@@ -50,7 +50,7 @@
           variant="tonal"
           color="primary"
           :loading="loadingBelow"
-          :disabled="loadingBelow"
+          :disabled="initialLoading || !allLogs.length || loadingBelow"
           prepend-icon="mdi-chevron-double-down"
           @click="loadMoreBelow"
         >
@@ -90,6 +90,11 @@ const contextTopID = ref<number>(0);
 const contextBottomID = ref<number>(0);
 const anchorLog = ref<ProcessLog | null>(null);
 
+let contextVersion = 0;
+watch(dialog, (open) => {
+  if (!open) contextVersion++;
+}, { flush: "sync" });
+
 const INIT_SIZE = 50;
 const CHUNK_SIZE = 25;
 
@@ -108,56 +113,37 @@ defineExpose({
 
 // ── 打开上下文 ─────────────────────────────────────────────────────────────
 const openContext = async (item: ProcessLog, direction: "above" | "below") => {
+  const version = ++contextVersion;
   allLogs.value = [];
+  loadingAbove.value = loadingBelow.value = false;
   anchorLog.value = item;
   initialLoading.value = true;
-
   dialog.value = true;
   await nextTick();
+  if (version !== contextVersion) return;
   initTerminal();
 
   try {
-    if (direction === "above") {
-      await fetchInitialAbove(item);
-    } else {
-      await fetchInitialBelow(item);
+    const above = direction === "above";
+    const res = await getLog(buildCursorQuery(item.id!, above ? "desc" : "asc", INIT_SIZE, item.name));
+    if (version !== contextVersion) return;
+    if (res.code !== 0 || !res.data) {
+      snackbarStore.showErrorMessage(t("logPage.loadLogsFailed"));
+      return;
     }
+    const fetched = res.data.data ?? [];
+    const logs = above ? [...fetched].reverse().concat(item) : [item, ...fetched];
+    allLogs.value = logs;
+    contextTopID.value = logs[0].id!;
+    contextBottomID.value = logs[logs.length - 1].id!;
+    writeAll(above ? undefined : () => {
+      if (version === contextVersion) term?.scrollToTop();
+    });
+  } catch {
+    // The API interceptor reports failed requests.
   } finally {
-    initialLoading.value = false;
+    if (version === contextVersion) initialLoading.value = false;
   }
-};
-
-const fetchInitialAbove = async (item: ProcessLog) => {
-  const res = await getLog(buildCursorQuery(item.id!, "desc", INIT_SIZE, item.name));
-  if (res.code !== 0 || !res.data) {
-    snackbarStore.showErrorMessage(t("logPage.loadLogsFailed"));
-    return;
-  }
-  const fetched = res.data.data || [];
-  const before = [...fetched].reverse(); // DESC → ASC
-
-  allLogs.value = [...before, item];
-  contextTopID.value = before.length > 0 ? before[0].id! : item.id!;
-  contextBottomID.value = item.id!;
-
-  writeAll();
-  // 锚点在末尾，终端自然停在底部，正好显示锚点行
-};
-
-const fetchInitialBelow = async (item: ProcessLog) => {
-  const res = await getLog(buildCursorQuery(item.id!, "asc", INIT_SIZE, item.name));
-  if (res.code !== 0 || !res.data) {
-    snackbarStore.showErrorMessage(t("logPage.loadLogsFailed"));
-    return;
-  }
-  const fetched = res.data.data || [];
-
-  allLogs.value = [item, ...fetched];
-  contextTopID.value = item.id!;
-  contextBottomID.value = fetched.length > 0 ? fetched[fetched.length - 1].id! : item.id!;
-
-  // 锚点在头部，内容渲染完成后再滚到顶
-  writeAll(() => term?.scrollToTop());
 };
 
 // ── 终端初始化 ─────────────────────────────────────────────────────────────
@@ -201,11 +187,12 @@ const handleResize = () => fitAddon?.fit();
 
 // ── 加载更多上文 ────────────────────────────────────────────────────────────
 const loadMoreAbove = async () => {
-  if (loadingAbove.value) return;
+  if (loadingAbove.value || initialLoading.value || !allLogs.value.length || !dialog.value) return;
+  const version = contextVersion;
   loadingAbove.value = true;
   try {
     const res = await getLog(buildCursorQuery(contextTopID.value, "desc", CHUNK_SIZE, anchorLog.value!.name));
-    if (res.code !== 0 || !res.data) return;
+    if (version !== contextVersion || res.code !== 0 || !res.data) return;
 
     const fetched = res.data.data || [];
     if (fetched.length === 0) {
@@ -222,17 +209,18 @@ const loadMoreAbove = async () => {
   } catch (e) {
     console.error("loadMoreAbove error:", e);
   } finally {
-    loadingAbove.value = false;
+    if (version === contextVersion) loadingAbove.value = false;
   }
 };
 
 // ── 加载更多下文 ────────────────────────────────────────────────────────────
 const loadMoreBelow = async () => {
-  if (loadingBelow.value) return;
+  if (loadingBelow.value || initialLoading.value || !allLogs.value.length || !dialog.value) return;
+  const version = contextVersion;
   loadingBelow.value = true;
   try {
     const res = await getLog(buildCursorQuery(contextBottomID.value, "asc", CHUNK_SIZE, anchorLog.value!.name));
-    if (res.code !== 0 || !res.data) return;
+    if (version !== contextVersion || res.code !== 0 || !res.data) return;
 
     const fetched = res.data.data || [];
     if (fetched.length === 0) {
@@ -246,7 +234,7 @@ const loadMoreBelow = async () => {
   } catch (e) {
     console.error("loadMoreBelow error:", e);
   } finally {
-    loadingBelow.value = false;
+    if (version === contextVersion) loadingBelow.value = false;
   }
 };
 
@@ -286,7 +274,8 @@ const rewriteTerminal = () => {
   if (!term) return;
   term.reset();
   // 内容渲染完成后再滚到顶部
-  writeAll(() => term?.scrollToTop());
+  const currentTerm = term;
+  writeAll(() => { if (term === currentTerm) currentTerm.scrollToTop(); });
 };
 
 // ── 查询构建（仅查目标进程的日志） ────────────────────────────────────────
@@ -314,7 +303,10 @@ const cleanup = () => {
   anchorLog.value = null;
 };
 
-onUnmounted(cleanup);
+onUnmounted(() => {
+  contextVersion++;
+  cleanup();
+});
 </script>
 
 <style scoped>

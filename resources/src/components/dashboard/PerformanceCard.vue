@@ -286,9 +286,13 @@ const { setOption: setMemOption, getInstance: getMemInstance } = useChart(
   ThemeType.Default
 );
 
+let disposed = false;
+let refreshTimer: ReturnType<typeof setInterval> | undefined;
+
 const loadData = async () => {
   try {
     const response = await getPerformceUsage();
+    if (disposed) return;
     performanceData.value = response.data as PerformceUsage;
 
     await nextTick();
@@ -311,14 +315,14 @@ let cpuResizeObserver: ResizeObserver | null = null;
 let memResizeObserver: ResizeObserver | null = null;
 
 onMounted(() => {
-  setTimeout(async () => {
+  const initialize = async () => {
     loading.value = false;
     await nextTick();
-    // 等待 DOM 渲染后再加载数据
+    if (disposed) return;
     await loadData();
-
     // 数据加载完成后，监听图表容器大小变化
     await nextTick();
+    if (disposed) return;
     if (cpuChartEl.value) {
       cpuResizeObserver = new ResizeObserver(() => {
         getCpuInstance()?.resize();
@@ -334,25 +338,18 @@ onMounted(() => {
     }
 
     // 每30秒刷新一次数据
-    const interval = setInterval(loadData, 30000);
-
-    onUnmounted(() => {
-      clearInterval(interval);
-    });
-  }, 500);
-
-  // 监听窗口大小变化
+    refreshTimer = setInterval(loadData, 30000);
+  };
+  void initialize();
   window.addEventListener("resize", handleResize);
+});
 
-  onUnmounted(() => {
-    window.removeEventListener("resize", handleResize);
-    if (cpuResizeObserver) {
-      cpuResizeObserver.disconnect();
-    }
-    if (memResizeObserver) {
-      memResizeObserver.disconnect();
-    }
-  });
+onUnmounted(() => {
+  disposed = true;
+  clearInterval(refreshTimer);
+  window.removeEventListener("resize", handleResize);
+  cpuResizeObserver?.disconnect();
+  memResizeObserver?.disconnect();
 });
 
 watch(

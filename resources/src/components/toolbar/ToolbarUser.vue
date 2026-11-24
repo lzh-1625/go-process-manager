@@ -12,7 +12,10 @@ const userName = computed(() => localStorage.getItem("name") || "User");
 
 const handleLogout = () => {
   localStorage.removeItem("token");
-  router.push("/login");
+  localStorage.removeItem("name");
+  localStorage.removeItem("role");
+  document.cookie = "Authorization=; Path=/api/ws; Max-Age=0; SameSite=Lax";
+  router.replace("/login");
 };
 
 const openGithub = () => {

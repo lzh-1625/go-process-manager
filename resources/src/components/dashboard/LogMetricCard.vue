@@ -173,70 +173,43 @@ const { setOption, getInstance } = useChart(
   ThemeType.Default
 );
 
+let requestVersion = 0;
+let resizeObserver: ResizeObserver | undefined;
+
 const loadData = async () => {
+  const version = ++requestVersion;
   loading.value = true;
-  let loaded = false;
+  logData.value = null;
   try {
-    const response = await getLogMetric(dateType.value);
-    logData.value = response.data as LogStatsticMetric;
-    loaded = true;
-  } catch (error) {
-    console.error("Failed to load log metric data:", error);
+    const { data } = await getLogMetric(dateType.value);
+    if (version === requestVersion) logData.value = data ?? null;
+  } catch {
+    // The API interceptor displays the request error.
   } finally {
-    loading.value = false;
-  }
-
-  if (loaded && hasLogData.value) {
-    await nextTick();
-    setOption(chartOption.value, true);
+    if (version === requestVersion) loading.value = false;
   }
 };
 
-const onDateTypeChange = () => {
-  loadData();
-};
-
-const handleResize = () => {
-  getInstance()?.resize();
-};
-
-// 监听图表容器大小变化
-let resizeObserver: ResizeObserver | null = null;
+watch(dateType, loadData);
 
 onMounted(() => {
-  setTimeout(async () => {
-    await loadData();
-
-    // 数据加载完成后，监听图表容器大小变化
-    await nextTick();
-    if (chartEl.value) {
-      resizeObserver = new ResizeObserver(() => {
-        handleResize();
-      });
-      resizeObserver.observe(chartEl.value);
-    }
-  }, 500);
-
-  // 监听窗口大小变化
-  window.addEventListener("resize", handleResize);
-
-  onUnmounted(() => {
-    window.removeEventListener("resize", handleResize);
-    if (resizeObserver) {
-      resizeObserver.disconnect();
-    }
-  });
+  if (chartEl.value) {
+    resizeObserver = new ResizeObserver(() => {
+      if (hasLogData.value) getInstance()?.resize();
+    });
+    resizeObserver.observe(chartEl.value);
+  }
+  void loadData();
 });
 
-watch(
-  () => chartOption.value,
-  (newVal) => {
-    if (logData.value) {
-      setOption(newVal, true);
-    }
-  },
-  { deep: true }
-);
+onUnmounted(() => {
+  requestVersion++;
+  resizeObserver?.disconnect();
+});
+
+watch(chartOption, (option) => {
+  if (hasLogData.value) setOption(option, true);
+}, { flush: "post" });
 </script>
 
 <template>
@@ -256,7 +229,6 @@ watch(
           color="primary"
           mandatory
           density="compact"
-          @update:model-value="onDateTypeChange"
         >
           <v-btn
             v-for="type in dateTypes"
@@ -282,11 +254,9 @@ watch(
     </v-card-title>
     <v-card-text>
       <div style="position: relative">
-        <template v-if="hasLogData">
-          <div ref="chartEl" style="width: 100%; height: 350px"></div>
-        </template>
+        <div v-show="hasLogData" ref="chartEl" style="width: 100%; height: 350px"></div>
         <div
-          v-else
+          v-if="!hasLogData"
           class="d-flex align-center justify-center text-secondary"
           style="height: 350px"
         >

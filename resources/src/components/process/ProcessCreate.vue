@@ -5,6 +5,7 @@ import { getPushList } from "~/src/api/push";
 import { ProcessConfig } from "~/src/types/process/process";
 
 const dialog = ref(false);
+const saving = ref(false);
 const configForm = ref<Partial<ProcessConfig>>({
   termType: "pty",
 });
@@ -14,23 +15,12 @@ const pushSelectedValues = ref([]);
 // 环境变量键值对列表
 const envVars = ref<{ key: string; value: string }[]>([]);
 
-watch(
-  pushSelectedValues,
-  (newValues) => {
-    configForm.value.pushIds = JSON.stringify(newValues);
-  },
-  { deep: true }
-);
 defineExpose({
   createProcessDialog: () => {
     initPushItem();
     dialog.value = true;
   },
 });
-
-const updateJsonString = () => {
-  configForm.value.pushIds = JSON.stringify(pushSelectedValues);
-};
 
 const initPushItem = () => {
   getPushList().then((resp) => {
@@ -62,22 +52,32 @@ const getEnvString = () => {
     .join(";");
 };
 
-const create = () => {
-  // 将环境变量转换为字符串格式
-  configForm.value.env = getEnvString();
-
-  postProcessConfig(configForm.value).then((e) => {
-    if (e.code === 0) {
+const create = async () => {
+  if (saving.value) return;
+  saving.value = true;
+  try {
+    const payload = {
+      ...configForm.value,
+      env: getEnvString(),
+      pushIds: JSON.stringify(pushSelectedValues.value),
+    };
+    const { code } = await postProcessConfig(payload);
+    if (code === 0) {
       dialog.value = false;
-      // 清空表单
+      configForm.value = { termType: "pty" };
+      pushSelectedValues.value = [];
       envVars.value = [];
     }
-  });
+  } catch {
+    // The API interceptor reports the error. Preserve the draft for retry.
+  } finally {
+    saving.value = false;
+  }
 };
 </script>
 
 <template>
-  <v-dialog v-model="dialog" width="700">
+  <v-dialog v-model="dialog" :persistent="saving" width="700">
     <v-card>
       <v-card-title class="text-h5 grey lighten-2">
       <v-icon left>mdi-cog</v-icon>
@@ -174,7 +174,6 @@ const create = () => {
           <v-divider class="my-4"></v-divider>
           <v-select
             v-model="pushSelectedValues"
-            @change="updateJsonString"
             :items="pushItems"
             item-title="label"
             item-value="value"
@@ -255,11 +254,11 @@ const create = () => {
 
       <v-card-actions>
         <v-spacer></v-spacer>
-        <v-btn variant="text" color="grey-darken-1" @click="dialog = false">
+        <v-btn variant="text" color="grey-darken-1" :disabled="saving" @click="dialog = false">
           <v-icon left>mdi-close</v-icon>
           {{ $t("processCreatePage.cancel") }}
         </v-btn>
-        <v-btn variant="flat" color="primary" @click="create">
+        <v-btn variant="flat" color="primary" :loading="saving" @click="create">
           <v-icon left>mdi-check</v-icon>
           {{ $t("processCreatePage.confirm") }}
         </v-btn>

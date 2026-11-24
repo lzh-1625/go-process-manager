@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { login } from "@/api/login";
 import router from "~/src/router";
+import { useI18n } from "vue-i18n";
 import { useTheme } from "vuetify";
 import { getLoginAppearance } from "./loginAppearance";
 
@@ -10,46 +11,30 @@ const loginAppearance = computed(() =>
 );
 
 const isLoading = ref(false);
-const isSignInDisabled = ref(false);
-
 const refLoginForm = ref();
 const account = ref("");
 const password = ref("");
-const isFormValid = ref(true);
-
-// show password field
 const showPassword = ref(false);
+const { t } = useI18n();
+const required = (value: string) => !!value || t("common.required");
+
 const handleLogin = async () => {
-  const { valid } = await refLoginForm.value.validate();
-  if (valid) {
-    isLoading.value = true;
-    isSignInDisabled.value = true;
-    login({
-      account: account.value,
-      password: password.value,
-    }).then((e) => {
-      isLoading.value = false;
-      isSignInDisabled.value = false;
-
-      if (e.code === 0) {
-        localStorage.setItem("token", e.data?.token!);
-        localStorage.setItem("role", e.data?.role.toString()!);
-        localStorage.setItem("name", e.data?.username!);
-        router.push("/");
-      }
-    });
+  if (isLoading.value) return;
+  isLoading.value = true;
+  try {
+    if (!(await refLoginForm.value.validate()).valid) return;
+    const { code, data } = await login({ account: account.value, password: password.value });
+    if (code === 0 && data) {
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("role", String(data.role));
+      localStorage.setItem("name", data.username);
+      await router.push("/");
+    }
+  } catch {
+    // The API interceptor displays login errors.
+  } finally {
+    isLoading.value = false;
   }
-};
-
-// error provider
-const errorProvider = ref(false);
-const errorProviderMessages = ref("");
-
-const error = ref(false);
-const errorMessages = ref("");
-const resetErrors = () => {
-  error.value = false;
-  errorMessages.value = "";
 };
 </script>
 <template>
@@ -60,21 +45,18 @@ const resetErrors = () => {
     <!-- sign in form -->
 
     <v-card-text>
-      <v-form ref="refLoginForm" class="text-left" v-model="isFormValid" lazy-validation>
-        <v-text-field ref="refAccount" v-model="account" required :error="error" :label="$t('login.account')"
+      <v-form ref="refLoginForm" class="text-left" @submit.prevent="handleLogin">
+        <v-text-field ref="refAccount" v-model="account" :rules="[required]" autocomplete="username" :label="$t('login.account')"
           density="default" variant="underlined" color="primary" :bg-color="loginAppearance.fieldColor" name="username" outlined
-          validateOn="blur" placeholder="" @keyup.enter="handleLogin" @change="resetErrors"></v-text-field>
+          validateOn="blur" placeholder=""></v-text-field>
         <v-text-field ref="refPassword" v-model="password" :append-inner-icon="showPassword ? 'mdi-eye' : 'mdi-eye-off'"
-          :type="showPassword ? 'text' : 'password'" :error="error" :error-messages="errorMessages"
+          :type="showPassword ? 'text' : 'password'" :rules="[required]" autocomplete="current-password"
           :label="$t('login.password')" placeholder="" density="default" variant="underlined" color="primary"
-          :bg-color="loginAppearance.fieldColor" name="password" outlined validateOn="blur" @change="resetErrors" @keyup.enter="handleLogin"
+          :bg-color="loginAppearance.fieldColor" name="password" outlined validateOn="blur"
           @click:append-inner="showPassword = !showPassword"></v-text-field>
-        <v-btn :loading="isLoading" :disabled="isSignInDisabled" block size="x-large" color="primary"
-          @click="handleLogin" class="mt-2">{{ $t("login.button") }}</v-btn>
+        <v-btn :loading="isLoading" :disabled="isLoading" block size="x-large" color="primary"
+          type="submit" class="mt-2">{{ $t("login.button") }}</v-btn>
 
-        <div v-if="errorProvider" class="error--text my-2">
-          {{ errorProviderMessages }}
-        </div>
       </v-form></v-card-text>
   </v-card>
 </template>

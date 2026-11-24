@@ -28,8 +28,8 @@ export function getUserList() {
   return api.get("/user", undefined).then((res) => res);
 }
 
-export function getPermission(account, pid) {
-  return api.get("/permission/list", { account, pid }).then((res) => res);
+export function getPermission(account: string) {
+  return api.get("/permission/list", { account }).then((res) => res);
 }
 
 

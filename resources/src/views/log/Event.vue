@@ -266,11 +266,11 @@ const buildQuery = (): EventListReq => {
   }
 
   if (searchForm.value.startTime) {
-    query.startTime = new Date(searchForm.value.startTime).getTime();
+    query.startTime = Math.floor(new Date(searchForm.value.startTime).getTime() / 1000);
   }
 
   if (searchForm.value.endTime) {
-    query.endTime = new Date(searchForm.value.endTime).getTime();
+    query.endTime = Math.floor(new Date(searchForm.value.endTime).getTime() / 1000);
   }
   if (searchForm.value.keyValues.length > 0) {
     query.keyValue = searchForm.value.keyValues.join(",");
@@ -340,32 +340,5 @@ onMounted(() => {
 <style lang="scss" scoped>
 .additional-info {
   max-width: 100%;
-}
-
-.v-table {
-  table {
-    padding: 4px;
-    padding-bottom: 8px;
-
-    th {
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    td {
-      border-bottom: 0 !important;
-    }
-
-    tbody {
-      tr {
-        transition: box-shadow 0.2s, transform 0.2s;
-
-        &:not(.v-data-table__selected):hover {
-          box-shadow: 0 3px 15px -2px rgba(0, 0, 0, 0.12);
-          transform: translateY(-4px);
-        }
-      }
-    }
-  }
 }
 </style>

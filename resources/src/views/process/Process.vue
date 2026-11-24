@@ -49,7 +49,7 @@
       <v-tooltip location="start" :text="$t('processPage.startAll')">
         <template v-slot:activator="{ props: tooltipProps }">
           <v-btn v-bind="tooltipProps" icon color="success" size="default" elevation="6" :loading="startingAll"
-            :disabled="!processData || processData.length === 0" @click="confirmStartAll" class="fab-action">
+            :disabled="!localProcessCount" @click="confirmStartAll" class="fab-action">
             <v-icon size="24">mdi-play-circle</v-icon>
           </v-btn>
         </template>
@@ -58,7 +58,7 @@
       <v-tooltip location="start" :text="$t('processPage.stopAll')">
         <template v-slot:activator="{ props: tooltipProps }">
           <v-btn v-bind="tooltipProps" icon color="error" size="default" elevation="6" :loading="killingAll"
-            :disabled="!processData || processData.length === 0" @click="confirmKillAll" class="fab-action">
+            :disabled="!localProcessCount" @click="confirmKillAll" class="fab-action">
             <v-icon size="24">mdi-stop-circle</v-icon>
           </v-btn>
         </template>
@@ -81,7 +81,7 @@
       <v-card-text class="pt-6">
         <div class="text-body-1 mb-3">{{ $t('processPage.confirmStartAllMsg') }}</div>
         <div class="text-caption text-secondary">
-          {{ $t('processPage.totalWillStart', { n: processData?.length || 0 }) }}
+          {{ $t('processPage.localProcessCount', { n: localProcessCount }) }}
         </div>
       </v-card-text>
 
@@ -89,7 +89,7 @@
 
       <v-card-actions class="justify-end pa-4">
         <v-btn text @click="startAllDialog = false">{{ $t('common.cancel') }}</v-btn>
-        <v-btn color="success" @click="executeStartAll">{{ $t('processPage.confirmStart') }}</v-btn>
+        <v-btn color="success" :disabled="!localProcessCount || startingAll" @click="executeStartAll">{{ $t('processPage.confirmStart') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -109,7 +109,7 @@
           {{ $t('processPage.confirmStopAllMsg') }}
         </div>
         <div class="text-caption text-error">
-          {{ $t('processPage.totalWillStop', { n: processData?.length || 0 }) }}
+          {{ $t('processPage.localProcessCount', { n: localProcessCount }) }}
         </div>
       </v-card-text>
 
@@ -117,7 +117,7 @@
 
       <v-card-actions class="justify-end pa-4">
         <v-btn text @click="killAllDialog = false">{{ $t('common.cancel') }}</v-btn>
-        <v-btn color="error" @click="executeKillAll">{{ $t('processPage.confirmStop') }}</v-btn>
+        <v-btn color="error" :disabled="!localProcessCount || killingAll" @click="executeKillAll">{{ $t('processPage.confirmStop') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -146,6 +146,7 @@ type CreateHandle = {
 };
 const processCreateComponent = ref<CreateHandle | null>(null);
 const processData = ref<ProcessItem[]>();
+const localProcessCount = computed(() => processData.value?.filter(item => !item.node).length ?? 0);
 
 const { t } = useI18n();
 const snackbarStore = useSnackbarStore();
@@ -223,14 +224,14 @@ const initProcessData = () => {
 
 // 显示启动确认对话框
 const confirmStartAll = () => {
-  if (!processData.value || processData.value.length === 0) return;
+  if (!localProcessCount.value) return;
   fab.value = false; // 关闭悬浮按钮菜单
   startAllDialog.value = true;
 };
 
 // 显示停止确认对话框
 const confirmKillAll = () => {
-  if (!processData.value || processData.value.length === 0) return;
+  if (!localProcessCount.value) return;
   fab.value = false; // 关闭悬浮按钮菜单
   killAllDialog.value = true;
 };
@@ -244,6 +245,7 @@ const handleCreateClick = () => {
 // 执行全部启动
 const executeStartAll = () => {
   startAllDialog.value = false;
+  if (!localProcessCount.value || startingAll.value) return;
   startingAll.value = true;
   startProcessAll()
     .then((e) => {
@@ -262,6 +264,7 @@ const executeStartAll = () => {
 // 执行全部停止
 const executeKillAll = () => {
   killAllDialog.value = false;
+  if (!localProcessCount.value || killingAll.value) return;
   killingAll.value = true;
   killProcessAll()
     .then((e) => {

@@ -7,7 +7,7 @@
     <h6 class="text-h6 font-weight-bold pa-5 d-flex align-center">
       <v-icon color="primary" class="mr-2">mdi-format-list-checks</v-icon>
       <span class="flex-fill">{{ $t('taskPage.title') }}</span>
-      <v-btn icon variant="text" size="small" @click="refreshTasks">
+      <v-btn icon variant="text" size="small" :aria-label="$t('common.refresh')" @click="refreshTasks">
         <v-icon>mdi-refresh</v-icon>
       </v-btn>
       <v-btn color="primary" variant="tonal" size="small" @click="addTaskBefore">
@@ -39,38 +39,33 @@
           </td>
           <td>{{ formatStartTime(item.startTime) }}</td>
           <td>
-            <svg v-if="item.running" width="20" height="20" viewBox="0 0 48 48" fill="#000000">
-              <path fill-rule="evenodd" clip-rule="evenodd"
-                d="M25 34a1 1 0 011 1v10a1 1 0 01-1 1h-2a1 1 0 01-1-1V35a1 1 0 011-1h2zm8.192-3.636l7.072 7.071a1 1 0 010 1.414l-1.415 1.415a1 1 0 01-1.414 0l-7.071-7.072a1 1 0 010-1.414l1.414-1.414a1 1 0 011.414 0zm-16.97 0l1.414 1.414a1 1 0 010 1.414l-7.071 7.072a1 1 0 01-1.414 0l-1.414-1.415a1 1 0 010-1.414l7.07-7.071a1 1 0 011.415 0zM45 22a1 1 0 011 1v2a1 1 0 01-1 1H35a1 1 0 01-1-1v-2a1 1 0 011-1h10zm-32 0a1 1 0 011 1v2a1 1 0 01-1 1H3a1 1 0 01-1-1v-2a1 1 0 011-1h10zM10.565 7.737l7.071 7.07a1 1 0 010 1.415l-1.414 1.414a1 1 0 01-1.414 0l-7.071-7.071a1 1 0 010-1.414L9.15 7.737a1 1 0 011.414 0zm28.284 0l1.415 1.414a1 1 0 010 1.414l-7.072 7.071a1 1 0 01-1.414 0l-1.414-1.414a1 1 0 010-1.414l7.071-7.071a1 1 0 011.414 0zM25 2a1 1 0 011 1v10a1 1 0 01-1 1h-2a1 1 0 01-1-1V3a1 1 0 011-1h2z"
-                fill="#000000" />
-            </svg>
-            <svg v-else width="20" height="20" viewBox="0 0 48 48" fill="#000000">
-              <path
-                d="M42.02 12.71l-1.38-1.42a1 1 0 00-1.41 0L18.01 32.5l-9.9-9.89a1 1 0 00-1.41 0l-1.41 1.41a1 1 0 000 1.41l10.6 10.61 1.42 1.41a1 1 0 001.41 0l1.41-1.41 21.92-21.92a1 1 0 00-.03-1.41z"
-                fill="#000000" />
-            </svg>
+            <v-icon :icon="item.running ? 'mdi-progress-clock' : 'mdi-stop-circle-outline'"
+              :color="item.running ? 'success' : 'secondary'" size="small" />
+            {{ $t(item.running ? 'taskPage.conditionRunning' : 'taskPage.conditionStopped') }}
           </td>
           <td>
-            <v-switch color="primary" @change="edit(item)" v-model="item.enable" density="compact" inset
+            <v-switch color="primary" :disabled="item.running || pendingEdits.has(item.id)"
+              @change="($event.target as HTMLInputElement).checked = item.enable"
+              :model-value="item.enable" @update:model-value="edit(item, 'enable', $event)" density="compact" inset
               hide-details></v-switch>
           </td>
           <td>
-            <v-switch color="primary" @change="edit(item)" v-model="item.apiEnable" density="compact" inset
+            <v-switch color="primary" :disabled="item.running || pendingEdits.has(item.id)"
+              @change="($event.target as HTMLInputElement).checked = item.apiEnable"
+              :model-value="item.apiEnable" @update:model-value="edit(item, 'apiEnable', $event)" density="compact" inset
               hide-details></v-switch>
           </td>
           <td>
-            <v-icon class="mr-2" v-if="!item.running" @click="startTask(item)" size="small">
-              mdi-play
-            </v-icon>
-            <v-icon class="mr-2" v-else @click="stopTask(item)" size="small">
-              mdi-stop
-            </v-icon>
-            <v-icon class="mr-2" @click="editTaskBefore(item)" size="small">
-              mdi-pencil
-            </v-icon>
-            <v-icon @click="deleteTask(item)" size="small">
-              mdi-delete
-            </v-icon>
+            <v-btn icon variant="text" size="small" :aria-label="$t(item.running ? 'taskPage.eventStop' : 'taskPage.eventStart')"
+              @click="item.running ? stopTask(item) : startTask(item)">
+              <v-icon :icon="item.running ? 'mdi-stop' : 'mdi-play'" />
+            </v-btn>
+            <v-btn icon variant="text" size="small" color="warning" :aria-label="$t('taskPage.editTask')" @click="editTaskBefore(item)">
+              <v-icon icon="mdi-pencil" />
+            </v-btn>
+            <v-btn icon variant="text" size="small" color="error" :aria-label="$t('common.delete')" @click="deleteTarget = item">
+              <v-icon icon="mdi-delete" />
+            </v-btn>
           </td>
         </tr>
         <tr v-if="taskData.length === 0">
@@ -91,8 +86,19 @@
   </div>
 
 
+  <v-dialog :model-value="!!deleteTarget" :persistent="deleting" max-width="480" @update:model-value="deleteTarget = null">
+    <v-card class="rounded-xl">
+      <v-card-title class="text-h6">{{ $t('common.delete') }}</v-card-title>
+      <v-divider />
+      <v-card-text>{{ $t('taskPage.confirmDelete', { name: deleteTarget?.name }) }}</v-card-text>
+      <v-card-actions class="justify-end pa-4">
+        <v-btn :disabled="deleting" @click="deleteTarget = null">{{ $t('common.cancel') }}</v-btn>
+        <v-btn color="error" :loading="deleting" @click="deleteTask">{{ $t('common.delete') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 
-  <v-dialog v-model="taskDialog" max-width="600px">
+  <v-dialog v-model="taskDialog" :persistent="saving" max-width="600px">
     <v-card class="rounded-xl">
       <v-card-title class="text-h6 font-weight-medium">
         {{ isAdd ? $t('taskPage.addTask') : $t('taskPage.editTask') }}
@@ -101,7 +107,8 @@
       <v-divider></v-divider>
 
       <v-card-text class="pt-6">
-        <v-container fluid>
+        <v-progress-linear v-if="loadingDetail" indeterminate color="primary" />
+        <v-container v-else fluid>
           <v-row dense>
             <v-col cols="12" sm="12">
               <v-text-field :label="$t('taskPage.taskName')" variant="outlined" density="comfortable"
@@ -152,7 +159,7 @@
             </v-col>
 
             <v-col cols="12" v-if="!isAdd">
-              <v-text-field label="API" variant="outlined" density="comfortable" readonly v-model="apiUrl"
+              <v-text-field label="API" variant="outlined" density="comfortable" readonly :model-value="apiUrl"
                 append-inner-icon="mdi-content-copy" @click:append-inner="copyToClipboard">
                 <template v-slot:append>
                   <v-btn v-if="taskForm?.key == null" @click="changeApi" color="primary" variant="tonal" size="small"
@@ -170,8 +177,8 @@
       <v-divider></v-divider>
 
       <v-card-actions class="justify-end pa-4">
-        <v-btn text @click="taskDialog = false">{{ $t('common.cancel') }}</v-btn>
-        <v-btn color="primary" @click="submit">{{ $t('common.confirm') }}</v-btn>
+        <v-btn variant="text" :disabled="saving" @click="taskDialog = false">{{ $t('common.cancel') }}</v-btn>
+        <v-btn color="primary" :disabled="loadingDetail" :loading="saving" @click="submit">{{ $t('common.confirm') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -205,7 +212,11 @@ const taskDialog = ref(false);
 const taskForm = ref<Partial<TaskItem>>({});
 const isAdd = ref(false);
 
-const taskSelect = ref<any[]>([]);
+const loadingDetail = ref(false);
+const saving = ref(false);
+const deleteTarget = ref<TaskItem | null>(null);
+const deleting = ref(false);
+let detailRequest = 0;
 const processes = ref<ProcessItem[]>([]);
 const processSelect = computed(() => [
   ...processes.value
@@ -213,10 +224,6 @@ const processSelect = computed(() => [
     .map((process) => ({ name: process.name, value: process.uuid })),
   { name: t("common.none"), value: null },
 ]);
-const eventSelect = ref<any[]>([]);
-const operationSelect = ref<any[]>([]);
-const conditionSelect = ref<any[]>([]);
-
 const conditionMap = {
   0: "taskPage.conditionRunning",
   1: "taskPage.conditionStopped",
@@ -234,6 +241,12 @@ const eventMap = {
   1: "taskPage.eventStart",
   2: "taskPage.eventException",
 };
+
+const translatedOptions = (labels: Record<number, string>) =>
+  Object.entries(labels).map(([value, key]) => ({ name: t(key), value: Number(value) }));
+const operationSelect = computed(() => translatedOptions(operationMap));
+const eventSelect = computed(() => translatedOptions(eventMap));
+const conditionSelect = computed(() => translatedOptions(conditionMap));
 
 const urlBase = ref(`${window.location.origin}/api/task/api-key/`);
 
@@ -258,6 +271,10 @@ const apiUrl = computed(() =>
 );
 
 const taskData = ref<TaskItem[]>([]);
+const taskSelect = computed(() => [
+  ...taskData.value.map(({ id }) => ({ name: String(id), value: id })),
+  { name: t("common.none"), value: null },
+]);
 const loading = ref(false);
 
 const currentPage = ref(1);
@@ -287,41 +304,54 @@ const formatStartTime = (v: Date) => {
   }
 };
 
-const refreshTasks = () => {
-  initTask();
-};
-
 onMounted(() => {
-  initTask();
-  getTaskListWait();
+  refreshTasks();
 });
 
 const addTaskBefore = () => {
+  detailRequest++;
+  loadingDetail.value = false;
   isAdd.value = true;
   taskForm.value = {};
   taskDialog.value = true;
 };
 
-const editTaskBefore = (row: TaskItem) => {
+const editTaskBefore = async (row: TaskItem) => {
+  const request = ++detailRequest;
   isAdd.value = false;
-  GetTaskByID(row.id).then((res) => {
-    taskForm.value = res.data ?? {};
-    if (taskForm.value.processId === 0) {
-      taskForm.value.processId = undefined;
-    }
-    if (taskForm.value.operationTarget === 0) {
-      taskForm.value.operationTarget = undefined;
-    }
-  });
+  taskForm.value = {};
+  loadingDetail.value = true;
   taskDialog.value = true;
+  try {
+    const { data } = await GetTaskByID(row.id);
+    if (request !== detailRequest || !taskDialog.value) return;
+    if (data?.id !== row.id) {
+      snackbarStore.showErrorMessage(t("common.loadFailed"));
+      taskDialog.value = false;
+      return;
+    }
+    taskForm.value = { ...data, processId: data.processId || undefined, operationTarget: data.operationTarget || undefined };
+  } catch {
+    if (request === detailRequest) taskDialog.value = false;
+  } finally {
+    if (request === detailRequest) loadingDetail.value = false;
+  }
 };
 
-const deleteTask = (row: TaskItem) => {
-  deleteTaskById(row.id).then((res) => {
-    if (res.code === 0) {
-      snackbarStore.showSuccessMessage(t("common.operationSuccess"));
+const deleteTask = async () => {
+  if (!deleteTarget.value || deleting.value) return;
+  deleting.value = true;
+  try {
+    const { code } = await deleteTaskById(deleteTarget.value.id);
+    if (code === 0) {
+      deleteTarget.value = null;
+      snackbarStore.showSuccessMessage(t("common.deleteSuccess"));
     }
-  });
+  } catch {
+    // The API interceptor displays the error. Keep the target available for retry.
+  } finally {
+    deleting.value = false;
+  }
 };
 
 const copyToClipboard = () => {
@@ -335,78 +365,69 @@ const copyToClipboard = () => {
       console.error("复制失败:", err);
     });
 };
-let cancelTokenSource: any;
-
-onBeforeUnmount(() => {
-  if (cancelTokenSource) {
-    cancelTokenSource.cancel("组件已销毁，取消请求");
-  }
-});
-
-const getTaskListWait = () => {
-  cancelTokenSource = axios.CancelToken.source();
-  axios
-    .get("api/task/all/wait", {
-      cancelToken: cancelTokenSource.token,
-      headers: {
-        Authorization: "bearer " + localStorage.getItem("token"),
-        Version: version.value,
-      },
-    })
-    .then((response) => {
-      version.value = parseInt(response.headers?.version || "0");
-      taskData.value = response.data.data;
-      getTaskListWait();
-    })
-    .catch((error) => {
-      console.error("请求错误:", error);
-    });
+let pollController: AbortController | undefined;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+const stopPolling = () => {
+  pollController?.abort();
+  clearTimeout(retryTimer);
 };
+onBeforeUnmount(stopPolling);
 
-const initTask = () => {
-  loading.value = true;
-  getTaskAll()
-    .then((res) => {
-      const list = res.data ?? [];
-      taskData.value = list;
-
-      taskSelect.value = list.map((t) => ({
-        name: t.id,
-        value: t.id,
-      }));
-      taskSelect.value.push({ name: t("common.none"), value: null });
-    })
-    .finally(() => {
-      loading.value = false;
-    });
-
-  operationSelect.value = Object.entries(operationMap).map(([value, name]) => ({
-    name: t(name as string),
-    value: parseInt(value),
-  }));
-
-  eventSelect.value = Object.entries(eventMap).map(([value, name]) => ({
-    name: t(name as string),
-    value: parseInt(value),
-  }));
-
-  conditionSelect.value = Object.entries(conditionMap).map(([value, name]) => ({
-    name: t(name as string),
-    value: parseInt(value),
-  }));
-  getProcessList().then((resp) => {
-    if (resp.code == 0) {
-      processes.value = resp.data ?? [];
+const pollTasks = async (signal: AbortSignal) => {
+  while (!signal.aborted) {
+    try {
+      const response = await axios.get("/api/task/all/wait", {
+        signal,
+        headers: { Authorization: "bearer " + localStorage.getItem("token"), Version: version.value },
+      });
+      if (signal.aborted) return;
+      version.value = Number(response.headers.version ?? 0);
+      taskData.value = response.data.data ?? [];
+    } catch (error) {
+      if (signal.aborted) return;
+      if (axios.isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0)) return;
+      retryTimer = setTimeout(() => pollTasks(signal), 1000);
+      return;
     }
-  });
+  }
 };
 
-const edit = (item: TaskItem) => {
-  editTask(item).then((res) => {
-    if (res.code === 0) {
+const refreshTasks = async () => {
+  stopPolling();
+  pollController = new AbortController();
+  const { signal } = pollController;
+  loading.value = true;
+  getProcessList().then(({ data }) => {
+    if (!signal.aborted) processes.value = data ?? [];
+  }).catch(() => { /* The API interceptor reports failures. */ });
+  try {
+    const { data } = await getTaskAll();
+    if (!signal.aborted) taskData.value = data ?? [];
+  } catch {
+    // Polling also recovers a failed initial load.
+  } finally {
+    if (!signal.aborted) {
+      loading.value = false;
+      void pollTasks(signal);
+    }
+  }
+};
+
+const pendingEdits = ref(new Set<number>());
+const edit = async (item: TaskItem, field: "enable" | "apiEnable", value: boolean | null) => {
+  if (value === null || item.running || pendingEdits.value.has(item.id)) return;
+  pendingEdits.value.add(item.id);
+  try {
+    const { code } = await editTask({ ...item, [field]: value });
+    if (code === 0) {
+      item[field] = value;
       snackbarStore.showSuccessMessage(t("common.editSuccess"));
     }
-  });
+  } catch {
+    // Keep the server-confirmed switch value.
+  } finally {
+    pendingEdits.value.delete(item.id);
+  }
 };
 
 const startTask = (item: TaskItem) => {
@@ -424,33 +445,31 @@ const stopTask = (item: TaskItem) => {
   });
 };
 
-const changeApi = () => {
-  if (!taskForm.value?.id) return;
-  changeTaskKey(taskForm.value.id).then((res) => {
-    if (res.code === 0) {
-      snackbarStore.showSuccessMessage(t("taskPage.apiUpdateSuccess"));
-      GetTaskByID(taskForm.value?.id).then((e) => {
-        Object.assign(taskForm.value, e.data);
-      });
-    }
-  });
+const changeApi = async () => {
+  const { id } = taskForm.value;
+  if (!id) return;
+  const request = detailRequest;
+  const res = await changeTaskKey(id);
+  if (res.code !== 0 || request !== detailRequest || !taskDialog.value) return;
+  snackbarStore.showSuccessMessage(t("taskPage.apiUpdateSuccess"));
+  const { data } = await GetTaskByID(id);
+  if (data?.id === id && request === detailRequest) taskForm.value.key = data.key;
 };
 
-const submit = () => {
-  if (isAdd.value) {
-    addTask(taskForm.value).then((res) => {
-      if (res.code === 0) {
-        taskDialog.value = false;
-        snackbarStore.showSuccessMessage(t("taskPage.addSuccess"));
-      }
-    });
-  } else {
-    editTask(taskForm.value).then((res) => {
-      if (res.code === 0) {
-        taskDialog.value = false;
-        snackbarStore.showSuccessMessage(t("common.editSuccess"));
-      }
-    });
+const submit = async () => {
+  if (saving.value || loadingDetail.value || (!isAdd.value && !taskForm.value.id)) return;
+  saving.value = true;
+  try {
+    const saveTask = isAdd.value ? addTask : editTask;
+    const { code } = await saveTask(taskForm.value);
+    if (code === 0) {
+      taskDialog.value = false;
+      snackbarStore.showSuccessMessage(t(isAdd.value ? "taskPage.addSuccess" : "common.editSuccess"));
+    }
+  } catch {
+    // The API interceptor displays the error. Preserve the draft for retry.
+  } finally {
+    saving.value = false;
   }
 };
 </script>
@@ -461,32 +480,5 @@ code {
   background: rgba(0, 0, 0, 0.04);
   padding: 2px 6px;
   border-radius: 4px;
-}
-
-.v-table {
-  table {
-    padding: 4px;
-    padding-bottom: 8px;
-
-    th {
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    td {
-      border-bottom: 0 !important;
-    }
-
-    tbody {
-      tr {
-        transition: box-shadow 0.2s, transform 0.2s;
-
-        &:not(.v-data-table__selected):hover {
-          box-shadow: 0 3px 15px -2px rgba(0, 0, 0, 0.12);
-          transform: translateY(-4px);
-        }
-      }
-    }
-  }
 }
 </style>

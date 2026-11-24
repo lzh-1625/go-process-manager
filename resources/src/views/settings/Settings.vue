@@ -100,6 +100,7 @@
                   <v-switch
                     v-if="typeof item.value === 'boolean'"
                     v-model="configForm[item.key]"
+                    :disabled="configLoading"
                     color="primary"
                     density="compact"
                     hide-details
@@ -109,6 +110,7 @@
                   <v-text-field
                     v-else
                     v-model="configForm[item.key]"
+                    :disabled="configLoading"
                     variant="outlined"
                     density="compact"
                     hide-details
@@ -144,7 +146,7 @@
         <v-btn
           color="grey"
           variant="tonal"
-          @click="handleGetConfig"
+          :disabled="configLoading" @click="handleGetConfig"
           class="text-none"
           prepend-icon="mdi-refresh"
         >
@@ -240,6 +242,7 @@ const handleGetConfig = async () => {
 };
 
 const handleSetConfig = async () => {
+  if (configLoading.value) return;
   configLoading.value = true;
   try {
     const data: Record<string, string> = {};
@@ -249,7 +252,7 @@ const handleSetConfig = async () => {
     const resp = await setConfig(data);
     if (resp.code === 0) {
       snackbarStore.showSuccessMessage(t("settingsPage.saveConfigSuccess"));
-      handleGetConfig();
+      await handleGetConfig();
     }
   } catch (error) {
     console.error("保存配置错误:", error);

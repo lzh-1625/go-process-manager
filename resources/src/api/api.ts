@@ -63,13 +63,13 @@ class RequestHttp {
         }
         return data;
       },
-      (error: AxiosError) => {
+      (error: AxiosError<{ message?: string }>) => {
         const { response } = error;
         if (response) {
           this.handleCode(response.status);
         }
-        //@ts-ignore
-        snackbarStore.showErrorMessage(response.data.message);
+        snackbarStore.showErrorMessage(response?.data?.message || error.message);
+        return Promise.reject(error);
       },
     );
   }

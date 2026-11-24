@@ -41,7 +41,7 @@ defineExpose({
 watch(dialog, (newValue) => {
   if (newValue) {
     nextTick(() => {
-      initWebSocketPty();
+      if (dialog.value) initWebSocketPty();
     });
   }
 });
@@ -66,14 +66,17 @@ const initWebSocketPty = () => {
 };
 
 const initSocket = (url: string) => {
-  socket = new WebSocket(url);
+  const connection = new WebSocket(url);
+  socket = connection;
   socket.binaryType = "arraybuffer";
-  socket.onopen = () => {
+  connection.onopen = () => {
+    if (socket !== connection) return;
     // WebSocket 连接成功后，初始化 Terminal
     initTerm();
   };
 
-  socket.onclose = () => {
+  connection.onclose = () => {
+    if (socket !== connection) return;
     terminalDisconnected.value = true;
     if (term) {
       term.options.disableStdin = true;
@@ -82,7 +85,8 @@ const initSocket = (url: string) => {
     snackbarStore.showInfoMessage(t("processCardPage.terminalDisconnected"));
   };
 
-  socket.onerror = (err) => {
+  connection.onerror = (err) => {
+    if (socket !== connection) return;
     snackbarStore.showErrorMessage(t("processCardPage.terminalError"));
     console.error("WebSocket Error:", err);
   };
@@ -217,6 +221,7 @@ const cleanup = () => {
     term = null;
   }
   if (socket) {
+    socket.onopen = socket.onclose = socket.onerror = socket.onmessage = null;
     socket.close();
     socket = null;
   }

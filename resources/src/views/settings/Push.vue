@@ -80,7 +80,7 @@
       </div>
     </div>
   </div>
-  <v-dialog v-model="dialog" max-width="600px">
+  <v-dialog v-model="dialog" :persistent="submitLoading" max-width="600px">
     <v-card class="rounded-xl">
       <v-card-title class="text-h6 font-weight-medium">
         {{ isEdit ? $t('pushPage.editPush') : $t('pushPage.addPush') }}
@@ -89,7 +89,7 @@
       <v-divider></v-divider>
 
       <v-card-text class="pt-6">
-        <v-form ref="formRef" v-model="formValid">
+        <v-form ref="formRef" v-model="formValid" :disabled="submitLoading">
           <v-container fluid>
             <v-row dense>
               <v-col cols="12" class="pt-0">
@@ -137,8 +137,8 @@
       <v-divider></v-divider>
 
       <v-card-actions class="justify-end pa-4">
-        <v-btn text @click="closeDialog">{{ $t('common.cancel') }}</v-btn>
-        <v-btn color="primary" @click="submitForm" :loading="submitLoading" :disabled="!formValid">
+        <v-btn variant="text" :disabled="submitLoading" @click="closeDialog">{{ $t('common.cancel') }}</v-btn>
+        <v-btn color="primary" @click="submitForm" :loading="submitLoading" :disabled="!formValid || submitLoading">
           {{ isEdit ? $t('common.save') : $t('common.create') }}
         </v-btn>
       </v-card-actions>
@@ -298,7 +298,7 @@ const closeDialog = () => {
 };
 
 const submitForm = async () => {
-  if (!formValid.value) return;
+  if (!formValid.value || submitLoading.value) return;
 
   submitLoading.value = true;
   try {
@@ -378,33 +378,6 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.v-table {
-  table {
-    padding: 4px;
-    padding-bottom: 8px;
-
-    th {
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    td {
-      border-bottom: 0 !important;
-    }
-
-    tbody {
-      tr {
-        transition: box-shadow 0.2s, transform 0.2s;
-
-        &:not(.v-data-table__selected):hover {
-          box-shadow: 0 3px 15px -2px rgba(0, 0, 0, 0.12);
-          transform: translateY(-4px);
-        }
-      }
-    }
-  }
-}
-
 .placeholder-guide {
   background: rgba(var(--v-theme-primary), 0.06);
   border: 1px solid rgba(var(--v-theme-primary), 0.18);
