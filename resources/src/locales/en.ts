@@ -271,6 +271,7 @@ export default {
     opAsyncStop: "Async Stop",
     opCompleteStart: "Complete Start",
     opCompleteStop: "Complete Stop",
+    opRestart: "Restart",
     eventStop: "Stop",
     eventStart: "Start",
     eventException: "Exception",

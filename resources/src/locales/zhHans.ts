@@ -268,6 +268,7 @@ export default {
     opAsyncStop: "异步停止",
     opCompleteStart: "完成启动",
     opCompleteStop: "完成停止",
+    opRestart: "重启",
     eventStop: "停止",
     eventStart: "启动",
     eventException: "异常",

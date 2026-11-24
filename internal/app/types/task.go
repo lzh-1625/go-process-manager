@@ -16,6 +16,7 @@ const (
 	TaskStop
 	TaskStartWaitDone
 	TaskStopWaitDone
+	TaskRestart
 )
 
 type CtxTaskTraceID struct{}

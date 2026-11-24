@@ -235,6 +235,7 @@ const operationMap = {
   1: "taskPage.opAsyncStop",
   2: "taskPage.opCompleteStart",
   3: "taskPage.opCompleteStop",
+  4: "taskPage.opRestart",
 };
 const eventMap = {
   0: "taskPage.eventStop",

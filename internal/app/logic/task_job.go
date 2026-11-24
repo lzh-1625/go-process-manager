@@ -186,6 +186,13 @@ var conditionHandle = map[types.Condition]conditionFunc{
 type operationFunc func(*model.Task, *process.Process) bool
 
 var operationHandle = map[types.TaskOperation]operationFunc{
+	types.TaskRestart: func(t *model.Task, p *process.Process) bool {
+		if p.State.State == types.ProcessStateStopping || p.State.State == types.ProcessStateStarting {
+			return false
+		}
+		p.Kill()
+		return p.Start() == nil
+	},
 	types.TaskStart: func(data *model.Task, proc *process.Process) bool {
 		state := proc.State.State
 		if state == types.ProcessStateRunning || state == types.ProcessStateStarting {

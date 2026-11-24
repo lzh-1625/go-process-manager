@@ -214,7 +214,7 @@ func (n *Node) request(_type types.ClusterMessageType, req any, resp any) error 
 		return err
 	}
 	select {
-	case <-time.After(time.Second * 5):
+	case <-time.After(time.Second * time.Duration(config.CF.KillWaitTime+3)):
 		return errors.New("timed out waiting for a response from the cluster node")
 	case msg := <-ch:
 		if msg.Type == types.ClusterMessageFailed {
