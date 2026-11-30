@@ -38,7 +38,7 @@ export default defineConfig({
     },
     proxy: {
       "/api": {
-        target: "http://xcon.top:8790",
+        target: "http://127.0.0.1:8797",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/sdApi/, ""),
       },
