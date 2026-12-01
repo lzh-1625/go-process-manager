@@ -23,9 +23,9 @@ export interface LogStatsticMetric {
 }
 
 export function getPerformceUsage() {
-  return api.get<PerformceUsage>("/metric/performce").then((res) => res);
+  return api.get<PerformceUsage>("/metrics/performance").then((res) => res);
 }
 
 export function getLogMetric(dateType: number) {
-  return api.get<LogStatsticMetric>("/metric/log", { dateType }).then((res) => res);
+  return api.get<LogStatsticMetric>("/metrics/logs", { dateType }).then((res) => res);
 }

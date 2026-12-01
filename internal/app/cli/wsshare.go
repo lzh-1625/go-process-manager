@@ -15,7 +15,7 @@ func NewWSShareCli() *WSShareCli {
 }
 
 func (w *WSShareCli) GetList() {
-	result, err := Get[[]*model.WsShare]("/api/ws/token/list", nil)
+	result, err := Get[[]*model.WsShare]("/api/ws/shares", nil)
 	checkError(err)
 	table := tablewriter.NewWriter(os.Stdout)
 	table.Header([]string{
@@ -46,6 +46,6 @@ func (w *WSShareCli) GetList() {
 }
 
 func (w *WSShareCli) Delete(id int) {
-	_, err := Delete[struct{}]("/api/ws/token", map[string]string{"id": strconv.Itoa(id)})
+	_, err := Delete[struct{}]("/api/ws/shares", map[string]string{"id": strconv.Itoa(id)})
 	checkError(err)
 }

@@ -29,7 +29,7 @@ func NewProcessCli() *ProcessCli {
 }
 
 func (p *ProcessCli) GetList() error {
-	result, err := Get[[]model.ProcessInfo]("/api/process", nil)
+	result, err := Get[[]model.ProcessInfo]("/api/processes", nil)
 	checkError(err)
 	table := tablewriter.NewWriter(os.Stdout)
 
@@ -171,18 +171,18 @@ func (p *ProcessCli) Exec(name string) error {
 
 func (p *ProcessCli) Start(name string) {
 	proc := p.getProcess(name)
-	_, err := Put[struct{}]("/api/process", map[string]any{"uuid": proc.UUID})
+	_, err := Post[struct{}]("/api/processes/start", map[string]any{"uuid": proc.UUID})
 	checkError(err)
 }
 
 func (p *ProcessCli) Stop(name string) {
 	proc := p.getProcess(name)
-	_, err := Delete[struct{}]("/api/process", map[string]string{"uuid": strconv.Itoa(proc.UUID)})
+	_, err := Post[struct{}]("/api/processes/stop", map[string]int{"uuid": proc.UUID})
 	checkError(err)
 }
 
 func (p *ProcessCli) getProcess(name string) *model.Process {
-	proc, err := Get[model.Process]("/api/process/config", map[string]string{"name": name})
+	proc, err := Get[model.Process]("/api/processes/configs", map[string]string{"name": name})
 	if proc == nil || proc.UUID == 0 || err != nil {
 		fmt.Printf("Failed: Process named \"%s\" not found\n", name)
 		os.Exit(0)

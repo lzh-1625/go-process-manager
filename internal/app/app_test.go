@@ -502,73 +502,73 @@ func TestAPI(t *testing.T) {
 		lc fx.Lifecycle) {
 		lc.Append(fx.StartHook(func() {
 			defer cancel()
-			resp := req[map[string]any](http.MethodPost, e, "/api/user/login", "", model.LoginHandlerReq{
+			resp := req[map[string]any](http.MethodPost, e, "/api/sessions", "", model.LoginHandlerReq{
 				Account:  logic.DefaultRootAccount,
 				Password: logic.DefaultRootPassword,
 			})
 			token := resp.Data["token"].(string)
 
-			req[model.User](http.MethodPost, e, "/api/user", token, model.User{
+			req[model.User](http.MethodPost, e, "/api/users", token, model.User{
 				Account:  "admin",
 				Password: "admin",
 				Role:     types.RoleAdmin,
 			})
-			resp1 := req[map[string]any](http.MethodPost, e, "/api/user/login", token, model.LoginHandlerReq{
+			resp1 := req[map[string]any](http.MethodPost, e, "/api/sessions", token, model.LoginHandlerReq{
 				Account:  "admin",
 				Password: "admin",
 			})
 			adminToken := resp1.Data["token"].(string)
 
-			req[model.User](http.MethodPost, e, "/api/user", token, model.User{
+			req[model.User](http.MethodPost, e, "/api/users", token, model.User{
 				Account:  "user",
 				Password: "user",
 				Role:     types.RoleUser,
 			})
-			resp2 := req[map[string]any](http.MethodPost, e, "/api/user/login", "", model.LoginHandlerReq{
+			resp2 := req[map[string]any](http.MethodPost, e, "/api/sessions", "", model.LoginHandlerReq{
 				Account:  "user",
 				Password: "user",
 			})
 
 			userToken := resp2.Data["token"].(string)
 
-			pid1 := req[map[string]int32](http.MethodPost, e, "/api/process/config", token, model.Process{
+			pid1 := req[map[string]int32](http.MethodPost, e, "/api/processes/configs", token, model.Process{
 				Name:      "test1",
 				Cmd:       `echo 111`,
 				LogReport: true,
 			}).Data["uuid"]
-			_ = req[map[string]int32](http.MethodPost, e, "/api/process/config", token, model.Process{
+			_ = req[map[string]int32](http.MethodPost, e, "/api/processes/configs", token, model.Process{
 				Name: "test2",
 				Cmd:  "echo 222",
 			}).Data["uuid"]
 
-			processinfo := req[[]model.ProcessInfo](http.MethodGet, e, "/api/process", adminToken, struct{}{})
+			processinfo := req[[]model.ProcessInfo](http.MethodGet, e, "/api/processes", adminToken, struct{}{})
 			if len(processinfo.Data) != 2 {
 				t.Errorf("expected admin to list 2 processes; got %d: %+v", len(processinfo.Data), processinfo.Data)
 			}
 
-			processinfo = req[[]model.ProcessInfo](http.MethodGet, e, "/api/process", userToken, struct{}{})
+			processinfo = req[[]model.ProcessInfo](http.MethodGet, e, "/api/processes", userToken, struct{}{})
 			if len(processinfo.Data) != 0 {
 				t.Errorf("expected user without process permissions to list no processes; got %d: %+v", len(processinfo.Data), processinfo.Data)
 			}
 
-			respStart := req[any](http.MethodPut, e, "/api/process", userToken, map[string]any{"uuid": pid1})
+			respStart := req[any](http.MethodPost, e, "/api/processes/start", userToken, map[string]any{"uuid": pid1})
 			if respStart.Code == 0 {
 				t.Errorf("expected user without start permission to be denied starting process %d; got successful response: %+v", pid1, respStart)
 			}
 
-			req[model.User](http.MethodPut, e, "/api/permission", token, model.Permission{
+			req[model.User](http.MethodPut, e, "/api/permissions", token, model.Permission{
 				Account: "user",
 				Pid:     pid1,
 				Owned:   true,
 				Start:   true,
 			})
 
-			processinfo = req[[]model.ProcessInfo](http.MethodGet, e, "/api/process", userToken, struct{}{})
+			processinfo = req[[]model.ProcessInfo](http.MethodGet, e, "/api/processes", userToken, struct{}{})
 			if len(processinfo.Data) != 1 || processinfo.Data[0].UUID != int(pid1) {
 				t.Errorf("expected user to list only permitted process %d; got %+v", pid1, processinfo.Data)
 			}
 
-			respStart = req[any](http.MethodPut, e, "/api/process", userToken, map[string]any{"uuid": pid1})
+			respStart = req[any](http.MethodPost, e, "/api/processes/start", userToken, map[string]any{"uuid": pid1})
 			if respStart.Code != 0 {
 				t.Errorf("expected user with start permission to start process %d; got response: %+v", pid1, respStart)
 			}
@@ -576,12 +576,12 @@ func TestAPI(t *testing.T) {
 
 			logReq := model.GetLogReq{}
 			logReq.Page.Size = 100
-			logResp := req[model.LogResp](http.MethodPost, e, "/api/log", userToken, logReq)
+			logResp := req[model.LogResp](http.MethodPost, e, "/api/logs/search", userToken, logReq)
 			if len(logResp.Data.Data) != 0 {
 				t.Errorf("expected user without log permission to receive no logs for process %d; got %d records: %+v", pid1, len(logResp.Data.Data), logResp.Data.Data)
 			}
 
-			req[model.User](http.MethodPut, e, "/api/permission", token, model.Permission{
+			req[model.User](http.MethodPut, e, "/api/permissions", token, model.Permission{
 				Account: "user",
 				Pid:     pid1,
 				Owned:   true,
@@ -589,7 +589,7 @@ func TestAPI(t *testing.T) {
 				Log:     true,
 			})
 
-			logResp = req[model.LogResp](http.MethodPost, e, "/api/log", userToken, logReq)
+			logResp = req[model.LogResp](http.MethodPost, e, "/api/logs/search", userToken, logReq)
 			if len(logResp.Data.Data) == 0 {
 				t.Errorf("expected user with log permission to receive logs for process %d; got empty response: %+v", pid1, logResp)
 			}

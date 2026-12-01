@@ -30,7 +30,7 @@ func getRoleString(role types.Role) string {
 }
 
 func (u *UserCli) GetList() {
-	result, err := Get[[]*model.User]("/api/user", nil)
+	result, err := Get[[]*model.User]("/api/users", nil)
 
 	checkError(err)
 
@@ -55,6 +55,6 @@ func (u *UserCli) GetList() {
 }
 
 func (u *UserCli) Delete(account string) {
-	_, err := Delete[struct{}]("/api/user", map[string]string{"account": account})
+	_, err := Delete[struct{}]("/api/users", map[string]string{"account": account})
 	checkError(err)
 }

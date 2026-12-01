@@ -15,7 +15,7 @@ func NewPushCli() *PushCli {
 }
 
 func (p *PushCli) GetList() {
-	result, err := Get[[]*model.Push]("/api/push/list", nil)
+	result, err := Get[[]*model.Push]("/api/push-configs", nil)
 	checkError(err)
 
 	table := tablewriter.NewWriter(os.Stdout)
@@ -41,7 +41,7 @@ func (p *PushCli) GetList() {
 }
 
 func (p *PushCli) GetByID(id int) {
-	result, err := Get[model.Push]("/api/push", map[string]string{"id": strconv.Itoa(id)})
+	result, err := Get[model.Push]("/api/push-configs/"+strconv.Itoa(id), nil)
 	checkError(err)
 	table := tablewriter.NewWriter(os.Stdout)
 	table.Header([]string{"FIELD", "VALUE"})
@@ -55,16 +55,16 @@ func (p *PushCli) GetByID(id int) {
 }
 
 func (p *PushCli) Create(push model.Push) {
-	_, err := Post[struct{}]("/api/push", push)
+	_, err := Post[struct{}]("/api/push-configs", push)
 	checkError(err)
 }
 
 func (p *PushCli) Update(push model.Push) {
-	_, err := Put[struct{}]("/api/push", push)
+	_, err := Put[struct{}]("/api/push-configs", push)
 	checkError(err)
 }
 
 func (p *PushCli) Delete(id int) {
-	_, err := Delete[struct{}]("/api/push", map[string]string{"id": strconv.Itoa(id)})
+	_, err := Delete[struct{}]("/api/push-configs/"+strconv.Itoa(id), nil)
 	checkError(err)
 }

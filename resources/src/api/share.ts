@@ -19,10 +19,10 @@ export interface ShareListResponse {
 }
 
 export const getShareList = () => {
-  return http.get<ShareLink[]>("/ws/token/list");
+  return http.get<ShareLink[]>("/ws/shares");
 };
 
 export const deleteShare = (id: number) => {
-  return http.delete(`/ws/token`, { id });
+  return http.delete(`/ws/shares`, { id });
 };
 

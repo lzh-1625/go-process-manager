@@ -377,7 +377,7 @@ onBeforeUnmount(stopPolling);
 const pollTasks = async (signal: AbortSignal) => {
   while (!signal.aborted) {
     try {
-      const response = await axios.get("/api/task/all/wait", {
+      const response = await axios.get("/api/tasks/wait", {
         signal,
         headers: { Authorization: "bearer " + localStorage.getItem("token"), Version: version.value },
       });

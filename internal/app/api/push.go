@@ -28,7 +28,7 @@ func (p *PushAPI) GetPushList(ctx *echo.Context) error {
 
 func (p *PushAPI) GetPushByID(ctx *echo.Context) error {
 	var req struct {
-		ID int `query:"id"`
+		ID int `param:"id"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -58,7 +58,7 @@ func (p *PushAPI) UpdatePushConfig(ctx *echo.Context) error {
 
 func (p *PushAPI) DeletePushConfig(ctx *echo.Context) error {
 	var req struct {
-		ID int `query:"id"`
+		ID int `param:"id"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err

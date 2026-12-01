@@ -2,38 +2,34 @@ import api from "./api";
 
 // 登录方法
 export function login(data) {
-  return api.post("/user/login", {
+  return api.post("/sessions", {
     account: data.account,
     password: data.password,
   }).then((res) => res);
 }
 
 export function createUser(data) {
-  return api.post("/user", data).then((res) => res);
+  return api.post("/users", data).then((res) => res);
 }
 
 export function deleteUser(account) {
-  return api.delete("/user", { account }).then((res) => res);
+  return api.delete("/users", { account }).then((res) => res);
 }
 
 export function editUser(data) {
-  return api.put("/user", data).then((res) => res);
-}
-
-export function registerAdmin(password) {
-  return api.get("/user/register/admin", { password }).then((res) => res);
+  return api.put("/users", data).then((res) => res);
 }
 
 export function getUserList() {
-  return api.get("/user", undefined).then((res) => res);
+  return api.get("/users", undefined).then((res) => res);
 }
 
 export function getPermission(account: string) {
-  return api.get("/permission/list", { account }).then((res) => res);
+  return api.get("/permissions", { account }).then((res) => res);
 }
 
 
 
 export function editPermission(data) {
-  return api.put("/permission", data).then((res) => res);
+  return api.put("/permissions", data).then((res) => res);
 }

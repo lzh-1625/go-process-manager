@@ -68,9 +68,9 @@ func (p *ProcAPI) DeleteProcess(ctx *echo.Context) error {
 
 func (p *ProcAPI) KillProcess(ctx *echo.Context) error {
 	var req struct {
-		UUID    int    `query:"uuid"`
-		SIGKILL bool   `query:"sigkill"`
-		Node    string `query:"node"`
+		UUID    int    `json:"uuid"`
+		SIGKILL bool   `json:"sigkill"`
+		Node    string `json:"node"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -102,7 +102,7 @@ func (p *ProcAPI) KillProcess(ctx *echo.Context) error {
 func (p *ProcAPI) StartProcess(ctx *echo.Context) error {
 	var req struct {
 		UUID int    `json:"uuid"`
-		Node string `query:"node"`
+		Node string `json:"node"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -245,8 +245,8 @@ func (p *ProcAPI) GetProcessConfig(ctx *echo.Context) error {
 
 func (p *ProcAPI) ProcessControl(ctx *echo.Context) error {
 	var req struct {
-		UUID int `query:"uuid"`
-		Time int `query:"time"`
+		UUID int `json:"uuid"`
+		Time int `json:"time"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err

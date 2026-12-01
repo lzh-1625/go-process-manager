@@ -8,5 +8,5 @@ interface LoginRes {
 }
 
 export const login = (query: any) => {
-  return api.post<LoginRes>("/user/login", query).then((res) => res);
+  return api.post<LoginRes>("/sessions", query).then((res) => res);
 };

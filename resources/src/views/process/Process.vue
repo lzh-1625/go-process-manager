@@ -364,7 +364,7 @@ onBeforeUnmount(() => {
 const getProcessListWait = () => {
   cancelTokenSource = axios.CancelToken.source();
   axios
-    .get("api/process/wait", {
+    .get("/api/processes/wait", {
       cancelToken: cancelTokenSource.token,
       headers: {
         Authorization: "bearer " + localStorage.getItem("token"),

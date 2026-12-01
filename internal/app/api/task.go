@@ -30,7 +30,7 @@ func (t *TaskAPI) CreateTask(ctx *echo.Context) error {
 
 func (t *TaskAPI) GetTaskByID(ctx *echo.Context) error {
 	var req struct {
-		ID int `query:"id"`
+		ID int `param:"id"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -56,7 +56,7 @@ func (t *TaskAPI) GetTaskList(ctx *echo.Context) error {
 
 func (t *TaskAPI) DeleteTaskByID(ctx *echo.Context) error {
 	var req struct {
-		ID int `query:"id"`
+		ID int `param:"id"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -66,7 +66,7 @@ func (t *TaskAPI) DeleteTaskByID(ctx *echo.Context) error {
 
 func (t *TaskAPI) StartTask(ctx *echo.Context) error {
 	var req struct {
-		ID int `query:"id"`
+		ID int `param:"id"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -79,7 +79,7 @@ func (t *TaskAPI) StartTask(ctx *echo.Context) error {
 
 func (t *TaskAPI) StopTask(ctx *echo.Context) error {
 	var req struct {
-		ID int `query:"id"`
+		ID int `param:"id"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err
@@ -102,7 +102,7 @@ func (t *TaskAPI) RunTaskByKey(ctx *echo.Context) error {
 
 func (t *TaskAPI) CreateTaskAPIKey(ctx *echo.Context) error {
 	var req struct {
-		ID int `query:"id"`
+		ID int `param:"id"`
 	}
 	if err := ctx.Bind(&req); err != nil {
 		return err

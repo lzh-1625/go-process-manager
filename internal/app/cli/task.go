@@ -15,7 +15,7 @@ func NewTaskCli() *TaskCli {
 }
 
 func (t *TaskCli) GetList() {
-	result, err := Get[[]model.TaskVo]("/api/task/all", nil)
+	result, err := Get[[]model.TaskVo]("/api/tasks", nil)
 
 	checkError(err)
 
@@ -42,16 +42,16 @@ func (t *TaskCli) GetList() {
 }
 
 func (t *TaskCli) Delete(id int) {
-	_, err := Delete[struct{}]("/api/task", map[string]string{"id": strconv.Itoa(id)})
+	_, err := Delete[struct{}]("/api/tasks/"+strconv.Itoa(id), nil)
 	checkError(err)
 }
 
 func (t *TaskCli) Start(id int) {
-	_, err := Get[struct{}]("/api/task/start", map[string]string{"id": strconv.Itoa(id)})
+	_, err := Post[struct{}]("/api/tasks/"+strconv.Itoa(id)+"/start", nil)
 	checkError(err)
 }
 
 func (t *TaskCli) Stop(id int) {
-	_, err := Get[struct{}]("/api/task/stop", map[string]string{"id": strconv.Itoa(id)})
+	_, err := Post[struct{}]("/api/tasks/"+strconv.Itoa(id)+"/stop", nil)
 	checkError(err)
 }
