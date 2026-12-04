@@ -1,7 +1,6 @@
 package logic
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -335,9 +334,7 @@ func (c *ClusterClient) Register(url string) {
 				reply(nil, c.processOperation(msg.Data))
 			}()
 		case types.ClusterMessageProcessGetConfig:
-			p, err1 := c.getProcessConfig(msg.Data)
-			b, err2 := json.Marshal(p)
-			reply(b, cmp.Or(err1, err2))
+			reply(c.getProcessConfig(msg.Data))
 		case types.ClusterMessageProcessSetConfig:
 			reply(nil, c.setProcessConfig(msg.Data))
 		case types.ClusterMessageProcessTerminalConnect:
@@ -370,12 +367,16 @@ func (c *ClusterClient) processOperation(b json.RawMessage) error {
 	}
 	return errors.New("unsupported cluster process operation")
 }
-func (c *ClusterClient) getProcessConfig(b json.RawMessage) (*model.Process, error) {
+func (c *ClusterClient) getProcessConfig(b json.RawMessage) ([]byte, error) {
 	var req model.ClusterProcessOperation
 	if err := json.Unmarshal(b, &req); err != nil {
 		return nil, err
 	}
-	return c.processCtlLogic.GetProcessConfigByID(req.UUID)
+	p, err := c.processCtlLogic.GetProcessConfigByID(req.UUID)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(p)
 }
 
 func (c *ClusterClient) setProcessConfig(b json.RawMessage) error {
