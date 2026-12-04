@@ -39,7 +39,7 @@ func (c ClusterAPI) Register(ctx *echo.Context) (err error) {
 	if err != nil {
 		return err
 	}
-	c.eventLogic.Create(req.Name, "", types.EventClusterConnect, "role", "master")
+	c.eventLogic.Create(req.Name, "", types.EventClusterConnect, "role", "master", "ip", ctx.RealIP())
 	defer c.cluster.DelNode(req.Name)
 	<-n.Ctx.Done()
 	return nil
