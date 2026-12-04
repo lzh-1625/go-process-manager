@@ -316,26 +316,7 @@ func (c *ClusterClient) Register(url string) {
 		if err != nil {
 			return
 		}
-		go func() {
-			var err error
-			var data []byte
-			switch msg.Type {
-			case types.ClusterMessageProcessOperation:
-				err = c.processOperation(msg.Data)
-			case types.ClusterMessageProcessGetConfig:
-				p, _err := c.getProcessConfig(msg.Data)
-				err = _err
-				b, _ := json.Marshal(p)
-				data = b
-			case types.ClusterMessageProcessSetConfig:
-				err = c.setProcessConfig(msg.Data)
-			case types.ClusterMessageProcessTerminalConnect:
-				err = c.processTerminalConnect(msg, writeJSON)
-			case types.ClusterMessageProcessTerminalDisconnect:
-				err = c.processTerminalDisconnect(msg)
-			case types.ClusterMessageProcessTerminalData:
-				err = c.processTerminalData(msg)
-			}
+		reply := func(data []byte, err error) {
 			var msgType types.ClusterMessageType
 			if err != nil {
 				log.Logger.Warnw("failed to handle cluster message", "type", msg.Type, "err", err)
@@ -346,7 +327,23 @@ func (c *ClusterClient) Register(url string) {
 			if msg.Session != "" {
 				writeJSON(model.ClusterMessage{Type: msgType, Session: msg.Session, Data: data})
 			}
-		}()
+		}
+		switch msg.Type {
+		case types.ClusterMessageProcessOperation:
+			go func() {
+				reply(nil, c.processOperation(msg.Data))
+			}()
+		case types.ClusterMessageProcessGetConfig:
+			reply(c.getProcessConfig(msg.Data))
+		case types.ClusterMessageProcessSetConfig:
+			reply(nil, c.setProcessConfig(msg.Data))
+		case types.ClusterMessageProcessTerminalConnect:
+			reply(nil, c.processTerminalConnect(msg, writeJSON))
+		case types.ClusterMessageProcessTerminalDisconnect:
+			reply(nil, c.processTerminalDisconnect(msg))
+		case types.ClusterMessageProcessTerminalData:
+			reply(nil, c.processTerminalData(msg))
+		}
 	}
 }
 
@@ -370,12 +367,16 @@ func (c *ClusterClient) processOperation(b json.RawMessage) error {
 	}
 	return errors.New("unsupported cluster process operation")
 }
-func (c *ClusterClient) getProcessConfig(b json.RawMessage) (*model.Process, error) {
+func (c *ClusterClient) getProcessConfig(b json.RawMessage) ([]byte, error) {
 	var req model.ClusterProcessOperation
 	if err := json.Unmarshal(b, &req); err != nil {
 		return nil, err
 	}
-	return c.processCtlLogic.GetProcessConfigByID(req.UUID)
+	p, err := c.processCtlLogic.GetProcessConfigByID(req.UUID)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(p)
 }
 
 func (c *ClusterClient) setProcessConfig(b json.RawMessage) error {
