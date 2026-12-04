@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"os"
 
 	"github.com/lzh-1625/go_process_manager/internal/app"
 	"github.com/spf13/cobra"
@@ -9,7 +10,9 @@ import (
 
 func main() {
 	rootCmd.AddCommand(runCmd)
-	rootCmd.Execute()
+	if err := rootCmd.Execute(); err != nil {
+		os.Exit(1)
+	}
 }
 
 var startTitle = `

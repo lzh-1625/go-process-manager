@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"log"
-	"os"
 
 	"github.com/kardianos/service"
-	"github.com/lzh-1625/go_process_manager/utils"
+	"github.com/lzh-1625/go_process_manager/config"
+	"github.com/lzh-1625/go_process_manager/internal/app"
 	"github.com/spf13/cobra"
+	"go.uber.org/fx"
 )
 
 func init() {
@@ -20,14 +22,14 @@ func init() {
 		serviceStartCmd,
 		serviceStopCmd,
 		serviceRestartCmd,
+		serviceRunCmd,
 	)
 }
 
 var serviceCmd = &cobra.Command{
 	Use:   "service",
 	Short: "Manage gpm as a system service",
-	Long: `Manage the gpm system service (systemd on Linux, launchd on macOS,
-Service Control Manager on Windows).
+	Long: `Manage gpm through the operating system's service manager.
 
 Use these sub-commands to install gpm so it starts automatically at boot,
 or to start/stop/restart the background service from the command line.`,
@@ -39,9 +41,8 @@ or to start/stop/restart the background service from the command line.`,
 var serviceInstallCmd = &cobra.Command{
 	Use:   "install",
 	Short: "Install gpm as a system service",
-	Long: `Register gpm as a system service using the current working directory
-as the service's working directory. After installing, use "gpm service start"
-to launch it.`,
+	Long: `Register gpm as a system service with the gpm configuration directory
+as its working directory. After installing, use "gpm service start" to launch it.`,
 	Run: serviceAction,
 }
 
@@ -73,15 +74,27 @@ var serviceRestartCmd = &cobra.Command{
 	Run:   serviceAction,
 }
 
-func serviceAction(cmd *cobra.Command, args []string) {
+var serviceRunCmd = &cobra.Command{
+	Use:    "run",
+	Short:  "Run gpm as a system service",
+	Hidden: true,
+	Args:   cobra.NoArgs,
+	RunE:   runService,
+}
 
-	svc, err := service.New(&Service{cmd, args}, &service.Config{
+func serviceConfig() *service.Config {
+	cf := &service.Config{
 		Name:             "gpm",
 		DisplayName:      "Go Process Manager",
 		Description:      "Go Process Manager service",
-		WorkingDirectory: utils.UnwarpIgnore(os.UserHomeDir()),
-		Arguments:        []string{"run"},
-	})
+		Arguments:        []string{"service", "run"},
+		WorkingDirectory: config.CF.ConfigDir,
+	}
+	return cf
+}
+
+func serviceAction(cmd *cobra.Command, args []string) {
+	svc, err := service.New(&Service{}, serviceConfig())
 	if err != nil {
 		log.Panic(err)
 	}
@@ -94,20 +107,30 @@ func serviceAction(cmd *cobra.Command, args []string) {
 
 }
 
+func runService(_ *cobra.Command, _ []string) error {
+	svc, err := service.New(&Service{}, serviceConfig())
+	if err != nil {
+		return err
+	}
+	if err := svc.Run(); err != nil {
+		return err
+	}
+	return nil
+}
+
 type Service struct {
-	cmd  *cobra.Command
-	args []string
+	app *fx.App
 }
 
 func (s *Service) Start(_ service.Service) error {
-	go s.run()
-	return nil
-}
-
-func (s *Service) run() {
-	runCmd.Run(s.cmd, s.args)
+	s.app = app.NewApp(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), s.app.StartTimeout())
+	defer cancel()
+	return s.app.Start(ctx)
 }
 
 func (s *Service) Stop(_ service.Service) error {
-	return nil
+	ctx, cancel := context.WithTimeout(context.Background(), s.app.StopTimeout())
+	defer cancel()
+	return s.app.Stop(ctx)
 }
