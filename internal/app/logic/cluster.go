@@ -1,6 +1,7 @@
 package logic
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -316,26 +317,7 @@ func (c *ClusterClient) Register(url string) {
 		if err != nil {
 			return
 		}
-		go func() {
-			var err error
-			var data []byte
-			switch msg.Type {
-			case types.ClusterMessageProcessOperation:
-				err = c.processOperation(msg.Data)
-			case types.ClusterMessageProcessGetConfig:
-				p, _err := c.getProcessConfig(msg.Data)
-				err = _err
-				b, _ := json.Marshal(p)
-				data = b
-			case types.ClusterMessageProcessSetConfig:
-				err = c.setProcessConfig(msg.Data)
-			case types.ClusterMessageProcessTerminalConnect:
-				err = c.processTerminalConnect(msg, writeJSON)
-			case types.ClusterMessageProcessTerminalDisconnect:
-				err = c.processTerminalDisconnect(msg)
-			case types.ClusterMessageProcessTerminalData:
-				err = c.processTerminalData(msg)
-			}
+		reply := func(data []byte, err error) {
 			var msgType types.ClusterMessageType
 			if err != nil {
 				log.Logger.Warnw("failed to handle cluster message", "type", msg.Type, "err", err)
@@ -346,7 +328,25 @@ func (c *ClusterClient) Register(url string) {
 			if msg.Session != "" {
 				writeJSON(model.ClusterMessage{Type: msgType, Session: msg.Session, Data: data})
 			}
-		}()
+		}
+		switch msg.Type {
+		case types.ClusterMessageProcessOperation:
+			go func() {
+				reply(nil, c.processOperation(msg.Data))
+			}()
+		case types.ClusterMessageProcessGetConfig:
+			p, err1 := c.getProcessConfig(msg.Data)
+			b, err2 := json.Marshal(p)
+			reply(b, cmp.Or(err1, err2))
+		case types.ClusterMessageProcessSetConfig:
+			reply(nil, c.setProcessConfig(msg.Data))
+		case types.ClusterMessageProcessTerminalConnect:
+			reply(nil, c.processTerminalConnect(msg, writeJSON))
+		case types.ClusterMessageProcessTerminalDisconnect:
+			reply(nil, c.processTerminalDisconnect(msg))
+		case types.ClusterMessageProcessTerminalData:
+			reply(nil, c.processTerminalData(msg))
+		}
 	}
 }
 
