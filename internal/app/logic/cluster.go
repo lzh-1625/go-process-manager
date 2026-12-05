@@ -141,43 +141,47 @@ func (n *Node) GetProcessList() []model.ProcessInfo {
 	return *data
 }
 
-func (n *Node) Start(uuid int) error {
-	return n.request(types.ClusterMessageProcessOperation, model.ClusterProcessOperation{
-		UUID:      uuid,
-		Operation: "start",
-	}, nil)
-}
-
 func (n *Node) TerminalDisconnect(uuid int, user string) error {
-	return n.request(types.ClusterMessageProcessTerminalDisconnect, model.ClusterTerminalRequest{
+	_, err := n.request[model.ClusterTerminalRequest, struct{}](types.ClusterMessageProcessTerminalDisconnect, model.ClusterTerminalRequest{
 		UUID: uuid,
 		User: user,
-	}, nil)
+	})
+	return err
 }
+
+func (n *Node) Start(uuid int) error {
+	_, err := n.request[model.ClusterProcessOperation, struct{}](types.ClusterMessageProcessOperation, model.ClusterProcessOperation{
+		UUID:      uuid,
+		Operation: "start",
+	})
+	return err
+}
+
 func (n *Node) Kill(uuid int) error {
-	return n.request(types.ClusterMessageProcessOperation, model.ClusterProcessOperation{
+	_, err := n.request[model.ClusterProcessOperation, struct{}](types.ClusterMessageProcessOperation, model.ClusterProcessOperation{
 		UUID:      uuid,
 		Operation: "kill",
-	}, nil)
+	})
+	return err
 }
 
 func (n *Node) Kill9(uuid int) error {
-	return n.request(types.ClusterMessageProcessOperation, model.ClusterProcessOperation{
+	_, err := n.request[model.ClusterProcessOperation, struct{}](types.ClusterMessageProcessOperation, model.ClusterProcessOperation{
 		UUID:      uuid,
 		Operation: "kill9",
-	}, nil)
+	})
+	return err
 }
 
-func (n *Node) GetProcessConfig(uuid int) (resp *model.Process, err error) {
-	err = n.request(types.ClusterMessageProcessGetConfig, model.ClusterProcessOperation{
+func (n *Node) GetProcessConfig(uuid int) (*model.Process, error) {
+	return n.request[model.ClusterProcessOperation, *model.Process](types.ClusterMessageProcessGetConfig, model.ClusterProcessOperation{
 		UUID: uuid,
-	}, &resp)
-	return
+	})
 }
 
-func (n *Node) SetProcessConfig(config model.Process) (err error) {
-	err = n.request(types.ClusterMessageProcessSetConfig, config, nil)
-	return
+func (n *Node) SetProcessConfig(config model.Process) error {
+	_, err := n.request[model.Process, struct{}](types.ClusterMessageProcessSetConfig, config)
+	return err
 }
 
 func (n *Node) WriteJSON(data any) error {
@@ -189,7 +193,7 @@ func (n *Node) WriteJSON(data any) error {
 	return nil
 }
 
-func (n *Node) request(_type types.ClusterMessageType, req any, resp any) error {
+func (n *Node) request[T, U any](_type types.ClusterMessageType, req T) (U, error) {
 	session := uuid.NewString()
 	ch := make(chan model.ClusterMessage, 1)
 
@@ -202,31 +206,32 @@ func (n *Node) request(_type types.ClusterMessageType, req any, resp any) error 
 		},
 	})
 	defer cancel()
+	var result U
 	b, err := json.Marshal(req)
 	if err != nil {
-		return err
+		return result, err
 	}
 	if err := n.WriteJSON(model.ClusterMessage{
 		Session: session,
 		Type:    _type,
 		Data:    b,
 	}); err != nil {
-		return err
+		return result, err
 	}
 	select {
 	case <-time.After(time.Second * time.Duration(config.CF.KillWaitTime+3)):
-		return errors.New("timed out waiting for a response from the cluster node")
+		return result, errors.New("timed out waiting for a response from the cluster node")
 	case msg := <-ch:
 		if msg.Type == types.ClusterMessageFailed {
-			return errors.New("cluster node failed to handle the request")
+			return result, errors.New("cluster node failed to handle the request")
 		}
 		if msg.Data == nil {
-			return nil
+			return result, nil
 		}
-		if err := json.Unmarshal(msg.Data, &resp); err != nil {
-			return err
+		if err := json.Unmarshal(msg.Data, &result); err != nil {
+			return result, err
 		}
-		return nil
+		return result, nil
 	}
 }
 
