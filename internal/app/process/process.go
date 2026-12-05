@@ -44,9 +44,10 @@ type Process struct {
 		Controller         string
 		ControlExpiredTime time.Time
 	}
-	writers map[string]io.WriteCloser
-	wlock   sync.RWMutex
-	Config  struct {
+	waitGroup sync.WaitGroup
+	writers   map[string]io.WriteCloser
+	wlock     sync.RWMutex
+	Config    struct {
 		AutoRestart       bool
 		CompulsoryRestart bool // Restart automatically after reaching the restart limit when CompulsoryRestart is true.
 		LogReport         bool
@@ -442,9 +443,10 @@ func (p *Process) pInit() {
 	p.initPsutil()
 	p.initCgroup()
 	p.initLogHandler()
+	p.waitGroup = sync.WaitGroup{}
+	p.waitGroup.Go(p.readInit)
+	p.waitGroup.Go(p.monitorHandler)
 	go p.watchDog()
-	go p.readInit()
-	go p.monitorHandler()
 }
 
 // Start starts the process.
@@ -512,6 +514,7 @@ func (p *Process) watchDog() {
 	}
 	p.pty.Close()
 	close(p.StopChan)
+	p.waitGroup.Wait()
 	if !p.setState(types.ProcessStateStopped) {
 		log.Logger.Errorw("state abnormal", "name", p.Name, "state", p.State.State.String())
 		return
