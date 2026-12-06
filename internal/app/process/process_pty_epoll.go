@@ -3,6 +3,7 @@
 package process
 
 import (
+	"errors"
 	"os/exec"
 	"sync"
 
@@ -21,6 +22,11 @@ var globalEpoller = sync.OnceValue(func() *epoller {
 	if err != nil {
 		log.Logger.Panic(err)
 	}
+	go func() {
+		if err := ep.Wait(); err != nil {
+			log.Logger.Errorw("PTY epoll event loop stopped", "err", err)
+		}
+	}()
 	return &epoller{
 		readEpoller: ep,
 	}
@@ -28,6 +34,11 @@ var globalEpoller = sync.OnceValue(func() *epoller {
 
 type ptyImpl struct {
 	*console.EpollConsole
+}
+
+func (p *ptyImpl) Close() error {
+	shutdownErr := p.Shutdown(globalEpoller().readEpoller.CloseConsole)
+	return errors.Join(shutdownErr, p.EpollConsole.Close())
 }
 
 func (p *ptyImpl) SetSize(cols, rows int) error {
