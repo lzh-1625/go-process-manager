@@ -9,6 +9,7 @@ import (
 type ProcessInfo struct {
 	Name               string         `json:"name"`
 	UUID               int            `json:"uuid"`
+	PID                int            `json:"pid"`
 	StartTime          string         `json:"startTime"`
 	User               map[string]int `json:"user"`
 	Usage              Usage          `json:"usage"`
@@ -20,6 +21,18 @@ type ProcessInfo struct {
 	Controller         string         `json:"controller"`
 	ControlExpiredTime time.Time      `json:"controlExpiredTime"`
 	Node               string         `json:"node"`
+	Status             *ProcessStatus `json:"status"`
+}
+
+type ProcessStatus struct {
+	NumThreads                int32  `json:"numThreads"`
+	NumFDs                    int32  `json:"numFDs"`
+	NumCtxSwitchesVoluntary   int64  `json:"numCtxSwitchesVoluntary"`
+	NumCtxSwitchesInvoluntary int64  `json:"numCtxSwitchesInvoluntary"`
+	IOReadBytes               uint64 `json:"ioReadBytes"`
+	IOWriteBytes              uint64 `json:"ioWriteBytes"`
+	Connections               int    `json:"connections"`
+	Status                    string `json:"status"`
 }
 
 type Usage struct {

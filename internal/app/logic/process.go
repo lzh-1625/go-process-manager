@@ -127,6 +127,7 @@ func (p *ProcessCtlLogic) getProcessInfoList(processConfiglist []*model.Process)
 		pi.User = process.GetUserList()
 		pi.Usage.Cpu = process.PerformanceStatus.Cpu
 		pi.Usage.Mem = process.PerformanceStatus.Mem
+		pi.PID = process.Pid
 		pi.Usage.CpuCapacity = float64(runtime.NumCPU()) * 100.0
 		pi.Usage.MemCapacity = float64(utils.UnwarpIgnore(mem.VirtualMemory()).Total >> 10)
 		for _, v := range process.PerformanceStatus.Time {
@@ -134,10 +135,17 @@ func (p *ProcessCtlLogic) getProcessInfoList(processConfiglist []*model.Process)
 		}
 
 		// real-time performance information
-		if c, m, err := process.GetPerformanceInfo(); err == nil {
+		if c, m, err := process.GetPerformanceInfo(); err != nil {
+			log.Logger.Warnw("get process performance failed", "err", err)
+		} else {
 			pi.Usage.Cpu = append(pi.Usage.Cpu, c)
 			pi.Usage.Mem = append(pi.Usage.Mem, m)
 			pi.Usage.Time = append(pi.Usage.Time, time.Now().Format(time.DateTime))
+		}
+		if status, err := process.Status(); err != nil {
+			log.Logger.Warnw("get process status failed", "err", err)
+		} else {
+			pi.Status = status
 		}
 		pi.CgroupEnable = process.Config.CgroupEnable
 		pi.CpuLimit = process.Config.CpuLimit

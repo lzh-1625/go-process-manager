@@ -227,29 +227,9 @@ const snapshotProcessData = (items: ProcessItem[]) =>
 
 const notifyProcessChange = (change: ProcessChange) => {
   switch (change.type) {
-    case "created":
-      snackbarStore.showSuccessMessage(
-        t("processPage.processCreated", { name: change.name }),
-      );
-      break;
-    case "deleted":
-      snackbarStore.showInfoMessage(
-        t("processPage.processDeleted", { name: change.name }),
-      );
-      break;
     case "started":
       snackbarStore.showSuccessMessage(
         t("processPage.processStarted", { name: change.name }),
-      );
-      break;
-    case "stopping":
-      snackbarStore.showInfoMessage(
-        t("processPage.processStopping", { name: change.name }),
-      );
-      break;
-    case "waitingRestart":
-      snackbarStore.showInfoMessage(
-        t("processPage.processWaitingRestart", { name: change.name }),
       );
       break;
     case "stopped":

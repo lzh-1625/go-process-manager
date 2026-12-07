@@ -238,6 +238,12 @@ const props = defineProps<{
   data: ProcessItem;
 }>();
 
+const statusFields = [
+  "status", "numThreads", "numFDs",
+  "numCtxSwitchesVoluntary", "numCtxSwitchesInvoluntary",
+  "ioReadBytes", "ioWriteBytes", "connections",
+] as const;
+
 const controlNow = ref(Date.now());
 let controlExpiryTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -400,55 +406,31 @@ const copyToken = async () => {
     <!-- 顶部：进程名字 + 节点或菜单 -->
     <div class="header">
       <div class="top-left">
-        <v-icon
-          color="green"
-          v-if="props.data.state.state == 3 || props.data.state.state == 1"
-          x-large
-          style="float: left"
-        >
-          mdi-checkbox-marked-circle</v-icon
-        >
-        <v-icon
-          color="red"
-          v-if="props.data.state.state == 0"
-          x-large
-          style="float: left"
-        >
-          mdi-stop-circle</v-icon
-        >
-        <v-icon
-          v-if="props.data.state.state == 4"
-          color="orange"
-          class="mdi-spin"
-          x-large
-          style="float: left"
-        >
-          mdi-loading
-        </v-icon>
-        <v-icon
-          v-if="props.data.state.state === ProcessState.WaitingRestart"
-          color="orange"
-          class="mdi-spin"
-          x-large
-          style="float: left"
-        >
-          mdi-restart
-        </v-icon>
-        <v-tooltip
-          v-if="props.data.state.state == 2"
-          location="top"
-          :text="props.data.state.info"
-        >
-          <template v-slot:activator="{ props: tooltipProps }">
-            <v-icon
-              v-bind="tooltipProps"
-              color="yellow-accent-4"
-              x-large
-              style="float: left"
-            >
-              mdi-alert-circle
-            </v-icon>
+        <v-tooltip location="top">
+          <template #activator="{ props: tooltipProps }">
+            <span v-bind="tooltipProps" class="d-inline-flex" tabindex="0"
+              role="img" :aria-label="t('processCardPage.runtime.status')">
+              <v-icon v-if="data.state.state === ProcessState.Running || data.state.state === ProcessState.Starting"
+                color="green" icon="mdi-checkbox-marked-circle" />
+              <v-icon v-else-if="data.state.state === ProcessState.Stopped" color="red" icon="mdi-stop-circle" />
+              <v-icon v-else-if="data.state.state === ProcessState.Stopping" color="orange" class="mdi-spin" icon="mdi-loading" />
+              <v-icon v-else-if="data.state.state === ProcessState.WaitingRestart" color="orange" class="mdi-spin" icon="mdi-restart" />
+              <v-icon v-else-if="data.state.state === ProcessState.Warning" color="yellow-accent-4" icon="mdi-alert-circle" />
+            </span>
           </template>
+          <div v-if="data.state.state === ProcessState.Warning && data.state.info">{{ data.state.info }}</div>
+          <dl class="status-details">
+            <template v-if="data.pid && data.pid > 0">
+              <dt>PID</dt><dd>{{ data.pid }}</dd>
+            </template>
+            <template v-if="data.status">
+              <template v-for="field in statusFields" :key="field">
+                <dt>{{ t(`processCardPage.runtime.${field}`) }}</dt>
+                <dd>{{ data.status[field] ?? "—" }}</dd>
+              </template>
+            </template>
+          </dl>
+          <div v-if="!data.status">{{ t("processCardPage.runtime.unavailable") }}</div>
         </v-tooltip>
         <span class="process-name text-truncate" :title="props.data.name">{{ props.data.name }}</span>
         <ProcessUserConnections :users="props.data.user" />
@@ -761,6 +743,17 @@ const copyToken = async () => {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.status-details {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 16px;
+}
+
+.status-details dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .process-name {

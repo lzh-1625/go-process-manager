@@ -1,5 +1,7 @@
 export interface ProcessItem {
   node?: string;
+  pid?: number;
+  status?: ProcessStatus | null;
   name: string;
   uuid: number;
   startTime: string;
@@ -12,6 +14,17 @@ export interface ProcessItem {
   cgroupEnable: boolean;
   memoryLimit: number | null;
   cpuLimit: number | null;
+}
+
+export interface ProcessStatus {
+  status: string;
+  numThreads: number;
+  numFDs: number;
+  numCtxSwitchesVoluntary: number;
+  numCtxSwitchesInvoluntary: number;
+  ioReadBytes: number;
+  ioWriteBytes: number;
+  connections: number;
 }
 
 export interface State {

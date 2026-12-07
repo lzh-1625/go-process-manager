@@ -3,6 +3,7 @@ package process
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -271,7 +272,7 @@ func (p *Process) addPerformanceRecord(cpu, mem float64) {
 // fetch performance information, return cpu usage and memory usage in KB
 func (p *Process) GetPerformanceInfo() (float64, float64, error) {
 	if p.monitor.pu == nil {
-		return 0, 0, errors.New("process not running")
+		return 0, 0, nil
 	}
 
 	cpuPercent, err := p.monitor.pu.CPUPercent()
@@ -283,6 +284,31 @@ func (p *Process) GetPerformanceInfo() (float64, float64, error) {
 		return 0, 0, err
 	}
 	return cpuPercent, float64(memInfo.RSS >> 10), nil
+}
+
+func (p *Process) Status() (*model.ProcessStatus, error) {
+	if p.monitor.pu == nil {
+		return nil, nil
+	}
+	ps := model.ProcessStatus{}
+	threads, err1 := p.monitor.pu.NumThreads()
+	fds, err2 := p.monitor.pu.NumFDs()
+	ctxSwitch, err3 := p.monitor.pu.NumCtxSwitches()
+	io, err4 := p.monitor.pu.IOCounters()
+	connections, err5 := p.monitor.pu.Connections()
+	status, err6 := p.monitor.pu.Status()
+	if err := cmp.Or(err1, err2, err3, err4, err5, err6); err != nil {
+		return nil, err
+	}
+	ps.NumThreads = threads
+	ps.NumFDs = fds
+	ps.NumCtxSwitchesInvoluntary = ctxSwitch.Involuntary
+	ps.NumCtxSwitchesVoluntary = ctxSwitch.Voluntary
+	ps.IOReadBytes = io.ReadBytes
+	ps.IOWriteBytes = io.WriteBytes
+	ps.Status = status
+	ps.Connections = len(connections)
+	return &ps, nil
 }
 
 func (p *Process) monitorHandler() {
