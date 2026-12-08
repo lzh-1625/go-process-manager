@@ -123,7 +123,7 @@ func NewRoute(
 			{
 				proConfigGroup.POST("", procAPI.CreateProcess, middle.RolePermission(types.RoleRoot), ProcessWaitCond.WaitTriggerMiddel)
 				proConfigGroup.DELETE("", procAPI.DeleteProcess, middle.RolePermission(types.RoleRoot), ProcessWaitCond.WaitTriggerMiddel)
-				proConfigGroup.PUT("", procAPI.UpdateProcessConfig, middle.RolePermission(types.RoleRoot))
+				proConfigGroup.PUT("", procAPI.UpdateProcessConfig, middle.RolePermission(types.RoleRoot), ProcessWaitCond.WaitTriggerMiddel)
 				proConfigGroup.GET("", procAPI.GetProcessConfig, middle.RolePermission(types.RoleAdmin))
 			}
 		}
