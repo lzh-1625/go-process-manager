@@ -26,6 +26,8 @@ import (
 	pu "github.com/shirou/gopsutil/process"
 )
 
+var ErrInvalidStateTransition = errors.New("process state abnormal")
+
 type ptyInterface interface {
 	io.ReadWriteCloser
 	SetSize(cols, rows int) error
@@ -355,7 +357,7 @@ func (p *Process) Kill() error {
 	// Stop a process waiting to restart immediately.
 	if p.State.State == types.ProcessStateWaitingRestart {
 		if !p.setState(types.ProcessStateStopped) {
-			return errors.New("process state abnormal")
+			return ErrInvalidStateTransition
 		}
 		return nil
 	}
@@ -386,7 +388,7 @@ func (p *Process) Kill9() error {
 	// Stop a process waiting to restart immediately.
 	if p.State.State == types.ProcessStateWaitingRestart {
 		if !p.setState(types.ProcessStateStopped) {
-			return errors.New("process state abnormal")
+			return ErrInvalidStateTransition
 		}
 		return nil
 	}
