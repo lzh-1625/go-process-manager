@@ -1,351 +1,119 @@
-<div align="center">
-
 # GPM
 
-### 🚀 轻量级、高性能的进程与任务管理平台
+[English](./README.md) · **简体中文** · [下载](https://github.com/lzh-1625/go-process-manager/releases/latest) · [快速开始](#快速开始) · [从源码构建](#从源码构建)
 
-一个集 **进程管理、任务编排、日志收集、事件审计、状态推送、权限控制** 于一体的通用服务管理平台。
+GPM（Go Process Manager）用于运行和监控常驻服务与脚本。Web 界面和命令行工具打包在同一个可执行文件中，默认使用 SQLite，无需额外部署数据库。
 
-支持 Web UI / CLI / Webhook / cgroup 限制 / 日志检索 / 终端共享。
+- 集中管理多个节点的进程，配置启动命令、工作目录、环境变量和自动重启策略，查看 CPU 和内存占用。Linux 上还可通过 [cgroup](./docs/wiki/zh/系统差异.md) 限制 CPU 和内存用量。
+- 通过 Cron 定时计划、API 请求或进程状态变化[触发任务](./docs/wiki/zh/任务自动化.md)，并在任务成功后执行下一步。
+- 按进程[分配权限](./docs/wiki/zh/角色与权限.md)，分别控制进程启停、日志查看和终端读写。临时协作时，可以分享限时有效的只读或可写终端。
+- 通过 GET 或 POST Webhook 接收进程状态通知，结合进程日志和[系统事件](./docs/wiki/zh/事件记录.md)排查故障。
 
-<p>
-  <img src="https://img.shields.io/badge/Go-1.20+-00ADD8?style=for-the-badge&logo=go" />
-  <img src="https://img.shields.io/badge/Linux-Supported-success?style=for-the-badge&logo=linux" />
-  <img src="https://img.shields.io/badge/WebUI-Built--in-blue?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/License-MIT-orange?style=for-the-badge" />
-</p>
+[在线演示](http://gpm.xcon.top/)的账号和密码均为 `root`。请勿在共享环境中输入真实凭据或业务数据。演示站离线时，可按下方步骤在本机试用。
 
-</div>
+## 快速开始
 
-## 🌐 在线演示
+### 1. 下载并初始化
 
-- 地址：[http://gpm.xcon.top/](http://gpm.xcon.top/)
-- 账号：`root`
-- 密码：`root`
+根据操作系统和处理器架构，从 [Releases](https://github.com/lzh-1625/go-process-manager/releases/latest) 或下表下载对应版本。精简版（`_slim`）不含 Bleve。
 
----
+| 平台 | 标准版下载 |
+| --- | --- |
+| Linux x86-64 | [`gpm_linux_amd64`](https://github.com/lzh-1625/go-process-manager/releases/latest/download/gpm_linux_amd64) |
+| Linux ARM64 | [`gpm_linux_arm64`](https://github.com/lzh-1625/go-process-manager/releases/latest/download/gpm_linux_arm64) |
+| macOS（Apple 芯片） | [`gpm_darwin_arm64`](https://github.com/lzh-1625/go-process-manager/releases/latest/download/gpm_darwin_arm64) |
+| macOS（Intel） | [`gpm_darwin_amd64`](https://github.com/lzh-1625/go-process-manager/releases/latest/download/gpm_darwin_amd64) |
+| Windows x86-64 | [`gpm_windows_amd64.exe`](https://github.com/lzh-1625/go-process-manager/releases/latest/download/gpm_windows_amd64.exe) |
 
-# ✨ 项目介绍
+手动下载后，Linux 和 macOS 用户可将文件重命名为 `gpm`，执行 `chmod +x ./gpm`。Windows 用户可将文件重命名为 `gpm.exe`，在 PowerShell 中用 `.\gpm.exe` 替换下文的 `./gpm`。
 
-GPM（General Process Manager）是一个面向服务、脚本、任务流场景设计的现代化进程管理平台。
-
-相比传统的 `nohup`、`pm2`、`supervisor` 等工具，GPM 提供：
-
-- 更完整的任务编排能力
-- 更强的日志收集能力
-- 更灵活的状态推送机制
-- 更现代化的 Web UI
-- 更完善的权限体系
-- 更丰富的事件审计能力
-
-适用于：
-
-- 服务托管
-- 自动化脚本运行
-- AI 推理服务
-- 游戏服务器
-- 爬虫任务
-- DevOps 自动化
-- CI/CD 辅助任务
-- 远程终端共享
-
----
-
-# 📦 功能特性
-
-## 🖥️ 进程管理
-
-通过启动命令、工作目录、环境变量等信息在 GPM 中启动进程。
-
-GPM 将自动完成：
-
-- 进程生命周期管理
-- 输出日志收集
-- 状态监听
-- cgroup 资源限制
-- 性能信息采集
-- 状态推送
-
-### 支持能力
-
-- Web UI 在线管理
-- CLI 命令行交互
-- 在线终端访问
-- 临时终端分享链接
-- 进程实时状态查看
-- 资源占用监控
-
----
-
-## ⚙️ 任务管理
-
-GPM 提供灵活的自动化任务系统。
-
-### 支持触发方式
-
-- 定时触发
-- API 触发
-- 任务联动触发
-- 进程状态变更触发
-
-### 支持能力
-
-- 自动启动/停止进程
-- 条件判断
-- 任务链编排
-- 工作流执行
-- 后续任务触发
-
----
-
-## 📜 日志收集
-
-自动收集进程日志并统一存储。
-
-### 支持存储后端
-
-- SQLite（默认）
-- Elasticsearch
-- Bleve（非 slim 版本）
-
-### 提供能力
-
-- Web 日志查询
-- 日志检索
-- 历史日志存储
-- 多进程日志统一管理
-- 全文索引(es、bleve)
-
-### 日志检索查询语法
-
-日志检索框中的字符串会按 **类 shell 分词** 解析：空格分隔多个条件，可用双引号把含空格的片段包成一项（实现上使用 [`shlex`](https://pkg.go.dev/github.com/google/shlex)）。多个条件之间为 **AND**：所有正向条件都要满足，否定条件用于排除。
-
-| 前缀 | 含义 |
-|------|------|
-| 无前缀 | **全文匹配（Match）**，与加 `^` 等价，默认按全文匹配处理。 |
-| `^` | **全文匹配（Match）**，在日志字段上做全文类匹配。 |
-| `~` | **通配 / 子串（WildCard）**，内部按 `*内容*` 形式在 keyword 字段上做匹配（ES / Bleve）。 |
-| `!` | **否定全文（NotMatch）**，`!` 后面整段作为要排除的全文匹配。 |
-| `!^` 或 `^!` | **否定全文（NotMatch）**，与 `!` 同类，显式写法。 |
-| `!~` 或 `~!` | **否定通配（NotWildCard）**，排除日志匹配 `*内容*` 通配模式的行。 |
-
-示例（空格分隔多个独立条件）：
-
-- `error timeout` — 需同时满足对 *error* 与 *timeout* 的匹配语义。
-- `"out of memory"` — 带空格的一段作为一个检索词。
-- `~GET /api` — 通配/子串语义下的模式（具体规则以后端实现为准）。
-- `error !debug` — 需匹配 *error*，且不能匹配 *debug*。
-
-实现位于 `internal/app/repository/search`；**SQLite**、**Elasticsearch**、**Bleve** 三种后端在分词/通配等细节上会有差异。
-
----
-
-## 📡 状态推送
-
-支持通过 Webhook 推送进程或任务状态。
-
-### 支持方式
-
-- GET Webhook
-- POST Webhook
-
-### 特性
-
-- 自定义占位符
-- 自定义推送内容
-- 状态变更通知
-
----
-
-## 📋 事件管理
-
-记录系统中的关键行为。
-
-### 支持记录
-
-- 进程状态变更
-- 任务状态变更
-- 终端访问事件
-- 用户操作行为
-
-### 提供能力
-
-- 事件查询
-- 审计记录
-- 定时清理
-
----
-
-## 👥 用户与权限管理
-
-提供多角色权限体系。
-
-| 角色 | 权限 |
-|---|---|
-| root | 全部权限 |
-| admin | 除创建/删除进程、角色管理、系统设置外的全部权限 |
-| user | 可配置允许访问的进程与日志 |
-
----
-
-## ⚙️ 系统设置
-
-支持通过：
-
-- `config.json`
-- Web UI
-
-进行系统配置。
-
-### 可配置项
-
-- 重启次数
-- 存储引擎
-- 超时时长
-- 日志等级
-- 系统行为参数
-
----
-
-# 🚀 快速开始
-
-# 1️⃣ 下载二进制文件
+也可以直接在空目录中运行以下命令，下载并初始化 Linux x86-64 版。
 
 ```bash
-wget <release-url>
-````
-
----
-
-# 2️⃣ 添加执行权限
-
-```bash
+curl -fL https://github.com/lzh-1625/go-process-manager/releases/latest/download/gpm_linux_amd64 -o gpm
 chmod +x ./gpm
+./gpm --help
 ```
 
----
+首次运行 `./gpm --help` 会生成 `~/.gpm/config.json`。**GPM 默认在所有网络接口上监听 8797 端口。** 仅在本机使用时，请在启动前将文件中的 `"Listen": ":8797"` 改为 `"Listen": "127.0.0.1:8797"`。
 
-# 3️⃣ 启动服务
-
-## 直接启动
+### 2. 启动并登录
 
 ```bash
 ./gpm run
 ```
 
-## 注册为系统服务
+保持终端开启，在本机浏览器访问 [http://127.0.0.1:8797](http://127.0.0.1:8797)。首次登录的账号和密码均为 `root`。登录后请立即在 **系统设置 → 修改密码** 中更换密码。
+
+### 3. 运行第一个进程
+
+在 **进程管理 → 创建进程** 中填写以下内容，其他选项保留默认值，然后点击 **确认**。
+
+| 字段 | 示例值（Linux） |
+| --- | --- |
+| 进程名称 | `demo-worker` |
+| 工作目录 | `/tmp` |
+| 启动命令 | `/bin/sh -c 'while true; do echo "worker alive"; sleep 2; done'` |
+| 日志上报 | 开启，以便检索历史输出 |
+
+在同一目录另开一个终端，使用运行 GPM 的系统账号执行以下命令。
+
+```bash
+./gpm process start demo-worker
+./gpm process list
+```
+
+列表中应显示 `demo-worker` 的状态为 `Running`。进程每两秒输出一次 `worker alive`。稍等几秒，在 **日志查看** 中搜索 `"worker alive"` 即可看到记录。
+
+执行 `./gpm process stop demo-worker` 停止示例进程。在第一个终端按 `Ctrl+C` 可停止 GPM。更多命令见[命令行参考](./docs/wiki/zh/命令行参考.md)。
+
+## 日志检索
+
+用空格分隔的条件需要同时满足。双引号把含空格的内容合为一个条件，前缀只作用于紧随其后的条件。
+
+| 查询 | 含义 |
+| --- | --- |
+| `error timeout` | 同时匹配 `error` 和 `timeout`。 |
+| `^error` | 与 `error` 相同，使用默认匹配方式。 |
+| `~"GET /api"` | 查找包含连续文本 `GET /api` 的日志。 |
+| `error !debug` | 匹配 `error`，排除匹配 `debug` 的日志。`!^` 和 `^!` 也表示排除。 |
+| `error !~/health` | 匹配 `error`，排除包含 `/health` 的日志。`~!` 与 `!~` 等价。 |
+
+SQLite 使用 `LIKE`，普通匹配和 `~` 都可查找子串。需要本地全文索引时可选用 Bleve。GPM 也支持接入 Elasticsearch 或 VictoriaLogs。各后端的分词和匹配规则有所不同，详见[日志存储与检索](./docs/wiki/zh/日志存储与检索.md)。
+
+## 后台运行与数据目录
+
+注册系统服务前，先停止前台实例，将可执行文件放到固定目录，并确认有权限管理系统服务。
+
+GPM 默认将数据存放在 `~/.gpm/`，其中 `~` 指运行 GPM 的系统账号的主目录。**如果服务账号不同，配置和数据库也可能不同。** 启动前请检查服务账号的监听配置。如果使用的是新数据库，首次登录后也要修改默认密码。
 
 ```bash
 ./gpm service install
 ./gpm service start
 ```
 
-注册为服务后，可通过 `gpm` 命令访问后台服务信息。
+| 路径 | 用途 |
+| --- | --- |
+| `~/.gpm/config.json` | 监听地址、日志后端、重启次数等设置 |
+| `~/.gpm/data.db` | 进程、任务、用户、权限、事件及使用 SQLite 存储的进程日志 |
+| `~/.gpm/info.log` | GPM 自身的运行日志 |
+| `~/.gpm/log.diskqueue/` | 等待写入存储后端的进程日志 |
+| `~/.gpm/log.bleve/` | 使用 Bleve 时生成的本地索引 |
 
----
+[服务运行](./docs/wiki/zh/服务运行.md) · [配置参考](./docs/wiki/zh/配置参考.md) · [系统差异](./docs/wiki/zh/系统差异.md)
 
-# 📂 数据存储位置
+## 从源码构建
 
-| 类型   | 路径                        |
-| ---- | ------------------------- |
-| 配置文件 | `{用户目录}/.gpm/config.json` |
-| 数据库  | `{用户目录}/.gpm/data.db`     |
-| 日志文件 | `{用户目录}/.gpm/info.log`    |
-
----
-
-# 💻 CLI 使用
-
-确保 GPM 已在后台运行：
+安装 Node.js 和 npm，并按 [go.mod](./go.mod) 中的版本要求安装 Go。在仓库根目录执行以下命令，先构建 Web 界面，再将 `resources/dist` 嵌入可执行文件。
 
 ```bash
-./gpm -h
+npm ci --prefix resources
+npm run build --prefix resources
+CGO_ENABLED=0 go build -o gpm ./cmd/go_process_manager
 ```
 
-查看帮助命令。
+构建精简版时，在 `go build` 后加上 `-tags slim`。
 
----
+## 参与贡献
 
-# 🏗️ 架构特点
-
-* 轻量级部署
-* 单二进制运行
-* Web UI 内置
-* 多用户权限体系
-* 高扩展性
-* 自动日志采集
-* 任务流支持
-* 多存储后端
-* Webhook 集成
-* 事件审计能力
-
----
-
-# 📌 使用场景
-
-## AI 服务托管
-
-* LLM 推理服务
-* Stable Diffusion
-* 模型调度
-
-## DevOps
-
-* 自动化脚本
-* CI/CD 任务
-* 服务巡检
-
-## 游戏服务
-
-* Minecraft
-* Rust
-* Palworld
-* Steam 游戏服务器
-
-## 运维场景
-
-* 后台服务管理
-* 日志统一管理
-* 远程终端共享
-
----
-
-# 🔐 安全性
-
-* RBAC 权限控制
-* 用户隔离
-* 操作审计
-* 终端访问记录
-* 事件日志追踪
-
----
-
-# 🤝 贡献
-
-欢迎提交：
-
-* Issue
-* Pull Request
-* Feature Request
-
-一起让 GPM 变得更强大。
-
----
-
-# ⭐ Star History
-
-如果这个项目对你有帮助，欢迎点一个 Star ⭐
-
----
-
-# 📄 License
-
-MIT License
-
----
-
-<div align="center">
-
-### GPM — 一个真正现代化的进程管理平台 🚀
-
-</div>
+欢迎通过 [Issues](https://github.com/lzh-1625/go-process-manager/issues) 报告问题或提出建议，也欢迎提交 Pull Request。项目采用 [MIT 许可证](./LICENSE)。

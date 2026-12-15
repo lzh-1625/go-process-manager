@@ -1,26 +1,40 @@
-# Platform Differences
+# Platform differences
 
-GPM runs on multiple operating systems, but some process-management features depend on operating-system facilities. Review these differences before using the same process configuration on another platform.
+[User guide](./Home.md) · [简体中文](./zh/系统差异.md)
 
-[中文文档](zh/系统差异)
+Choose the [release](https://github.com/lzh-1625/go-process-manager/releases/latest) that matches the host running GPM. Check the host OS, executable paths and working directories when moving a process between machines.
 
-## Resource limits with cgroup
+## Choose a binary
 
-GPM's cgroup-based CPU and memory limits are available only on Linux.
+| Host | Standard binary | Help after renaming |
+| --- | --- | --- |
+| Linux x86-64 | `gpm_linux_amd64` | `./gpm --help` |
+| Linux ARM64 | `gpm_linux_arm64` | `./gpm --help` |
+| macOS on Apple silicon | `gpm_darwin_arm64` | `./gpm --help` |
+| macOS on Intel | `gpm_darwin_amd64` | `./gpm --help` |
+| Windows x86-64 | `gpm_windows_amd64.exe` | `.\gpm.exe --help` |
 
-- The Linux host must provide a usable cgroup v1 or cgroup v2 environment, and the account running GPM must have permission to create and manage cgroups.
-- If cgroup support is unavailable or initialization fails, the managed process still starts, but the configured CPU and memory limits do not take effect. Check the GPM log for the reason.
-- On Windows and other non-Linux systems, enabling cgroup for a process has no effect.
+Rename the download to `gpm` on Linux and macOS, then run `chmod +x ./gpm`. Use `gpm.exe` on Windows. The `_slim` variants omit [Bleve](./Log-Storage-and-Search.md). The examples using `/bin/sh` and `/tmp` assume a Unix-like host.
 
-## Stopping processes
+## Stop a process
 
-The behavior of the normal **Stop** action differs by platform:
-
-| Platform | Behavior |
+| Host | Normal Stop behavior |
 | --- | --- |
-| Linux | GPM sends `SIGINT` first and waits up to the configured stop wait time. If the process does not exit, GPM forcefully kills it. |
-| Windows | Windows does not support sending `SIGINT` through Go's `os.Process.Signal`. GPM therefore falls back immediately to its force-stop (`Kill9`) path without waiting for the configured stop wait time. |
+| Linux and macOS | GPM sends `SIGINT`. If the process is still running after `KillWaitTime` seconds (default `5`), GPM forces it to stop. |
+| Windows | Go cannot deliver `SIGINT` through this process API. GPM immediately falls back to forced termination. |
 
-`Kill9` is GPM's internal name for an immediate force stop. On Unix-like systems this corresponds to a forceful process kill such as `SIGKILL`; on Windows, Go terminates the process with the Windows `TerminateProcess` API. Windows does not have a literal `kill -9` signal.
+If sending the interrupt fails, GPM skips the wait. An explicit force stop also skips it. The internal name `Kill9` refers to forced termination, which uses `SIGKILL` on Unix and `TerminateProcess` on Windows. For applications that must flush data, use their own shutdown command before stopping them on Windows.
 
-Applications that need graceful shutdown should provide their own platform-appropriate shutdown mechanism, especially when they run under GPM on Windows.
+## Limit CPU and memory on Linux
+
+Enable **Resource Limit** in the [process configuration](./Managing-Processes.md), set the desired limits and restart the process. On macOS and Windows these settings have no effect.
+
+- **CPU Limit (%)** uses one logical CPU as `100`. With the default `CgroupPeriod` of `100000` microseconds, a limit of `50` permits `50000` microseconds of CPU time per period.
+- **Memory Limit (MB)** is multiplied by `1024 × 1024` bytes. For example, `512` sets a limit of 512 MiB.
+- GPM needs permission to create cgroups and attach processes. The v1 path supports legacy and hybrid layouts. The v2 path uses a systemd slice.
+
+**A process can run without its requested limits if cgroup setup fails.** Check `~/.gpm/info.log` for `enable cgroup failed` or `add process to cgroup failed` before relying on these limits.
+
+## Follow a Docker container on Linux
+
+The [`./gpm docker CONTAINER` command](./CLI-Reference.md) requires access to Docker and an existing container. It follows standard output, starting the container if necessary. Sending `SIGINT` or `SIGTERM` to this command requests a container stop with the configured `KillWaitTime`.

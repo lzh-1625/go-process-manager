@@ -1,46 +1,50 @@
-# Log Storage and Search
+# Log storage and search
 
-GPM collects output from managed processes so you can search it from the web interface.
+[User guide](./Home.md) · [简体中文](./zh/日志存储与检索.md)
 
-## Local storage paths
+The process terminal shows live output. For searchable history, enable **Log Report** on the [process](./Managing-Processes.md). GPM queues new output on disk and writes it in batches. Enabling reporting later cannot recover earlier output.
 
-By default, GPM stores its local data under `~/.gpm`. Here, `~` is the home directory of the operating-system user that runs GPM. If GPM runs as a service, check the service account's home directory rather than the home directory of the user who opens the web interface.
+## Find a log entry
 
-| Path | Type | Purpose |
+1. In **Logs**, open the filter panel. Select the process and time range. Start with a broad range if you are unsure when the issue occurred.
+2. Enter a query and press Enter. Use the context controls on a result to read the surrounding lines.
+3. If the list is empty, clear the filters, verify that the process is producing new output, then check [log permissions](./Roles-and-Permissions.md) and `~/.gpm/info.log` for write errors.
+
+Spaces separate conditions. Every condition must hold. Quotes group words into one search term. A prefix only affects the next term.
+
+| Query | Result |
+| --- | --- |
+| `error timeout` | Both terms match in the same entry. |
+| `^error` | Same default match as `error`. |
+| `"out of memory"` | One search term containing spaces. |
+| `~"GET /api"` | Finds the substring `GET /api`, including the space. |
+| `~GET /api` | Two conditions. Only `GET` uses substring matching. |
+| `error !debug` | Excludes default matches for `debug`. The prefixes `!^` and `^!` also work. |
+| `error !~/health` | Excludes the substring `/health`. The prefix `~!` is equivalent to `!~`. |
+
+## Choose a backend
+
+Set `StorgeType` in [Settings](./Configuration-Reference.md). Use that exact spelling. The setting applies to process output. GPM always keeps its users, tasks and [events](./Events-and-Retention.md) in SQLite.
+
+| Backend | `StorgeType` | Search and setup |
 | --- | --- | --- |
-| `~/.gpm/config.json` | File | Stores GPM settings. GPM creates it with default values when no configuration file exists. |
-| `~/.gpm/data.db` | File | Stores GPM data such as processes, users, permissions, tasks, and events. When SQLite log storage is selected, process logs are stored here as well. |
-| `~/.gpm/log.bleve` | Directory | Stores the local full-text index created when Bleve log storage is selected. |
-| `~/.gpm/log.diskqueue` | Directory | Buffers process logs on disk before they are written to the selected log storage. |
+| SQLite | `sqlite` | Default. Both ordinary and `~` searches use SQL `LIKE`. No extra service required. |
+| Bleve | `bleve` | Local full-text index with wildcard matching for `~`. Requires the standard build. |
+| Elasticsearch | `es` | Set `EsUrl` and `EsIndex`. Full-text queries use `log` and wildcard queries use `log.keyword`. |
+| VictoriaLogs | `victorialogs` | Set `VictoriaLogsUrl` to the base URL. GPM uses case-insensitive text and substring queries. |
 
-Stop GPM before copying these entries for a backup so that the database, index, and pending log queue remain consistent. The `log.bleve` directory is only present after Bleve storage has been used.
+**Switching backends leaves existing logs in the old backend.** Record the original settings and back up the data. Restart GPM after switching, then generate and search for a new line. To read older entries, keep the previous backend and its configuration available. Switch away from Bleve before installing a slim binary.
 
-## Choose a storage option
+## Back up local data
 
-| Option | Best for | Considerations |
-| --- | --- | --- |
-| SQLite | Small installations and simple local operation. | No external service is needed. |
-| Elasticsearch | Larger installations or central log search. | Requires an Elasticsearch service and ongoing capacity management. |
-| Bleve | Local full-text search without a separate server. | Uses local disk space and should be included in backups. |
+Stop GPM before copying the entire `~/.gpm/` directory of the account running it. Keep the backup private. Back up Elasticsearch and VictoriaLogs separately.
 
-Choose the option that matches your expected log volume and operating model. Changing storage does not automatically move old logs, so plan the change and retain any history you need.
+| Entry | Contents |
+| --- | --- |
+| `config.json` | Settings, credentials and signing key |
+| `data.db` | Process definitions, accounts, permissions, tasks, events and SQLite process logs |
+| `log.diskqueue/` | Output waiting to be written to the selected backend |
+| `log.bleve/` | Local index if Bleve has been used |
+| `info.log` | GPM diagnostics, including API request paths |
 
-## Search logs
-
-Enter one or more words in the log search box:
-
-- Separate words with spaces to require all of them.
-- Put a phrase in double quotes to keep it together: `"out of memory"`.
-- Prefix a term with `~` to look for it as part of a longer message.
-- Prefix a term with `!` to exclude matching messages.
-
-Examples:
-
-```text
-error timeout
-"out of memory"
-~GET /api
-error !debug
-```
-
-Search results can vary slightly between storage options, especially for full-text and partial-word searches. Test important alerts with representative production-like logs.
+[Event retention](./Events-and-Retention.md) only cleans up system events. Plan disk capacity and log retention for the selected backend separately.

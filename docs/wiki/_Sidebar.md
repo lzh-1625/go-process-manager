@@ -1,15 +1,24 @@
-## GPM User Guide
+## GPM user guide
 
-- [Home](Home)
-- [Running the Service](Running-the-Service)
-- [Task Automation](Task-Automation)
-- [CLI Reference](CLI-Reference)
-- [Log Storage and Search](Log-Storage-and-Search)
-- [Events and Retention](Events-and-Retention)
-- [Configuration Reference](Configuration-Reference)
-- [Platform Differences](Platform-Differences)
-- [Roles and Permissions](Roles-and-Permissions)
+### Get started
+
+- [Home](./Home.md)
+- [Running the service](./Running-the-Service.md)
+- [Managing processes](./Managing-Processes.md)
+- [Task automation](./Task-Automation.md)
+
+### Operations
+
+- [Log storage and search](./Log-Storage-and-Search.md)
+- [Events and retention](./Events-and-Retention.md)
+- [Roles and permissions](./Roles-and-Permissions.md)
+
+### Reference
+
+- [CLI reference](./CLI-Reference.md)
+- [Configuration reference](./Configuration-Reference.md)
+- [Platform differences](./Platform-Differences.md)
 
 ---
 
-- [中文](zh/Home)
+[简体中文](./zh/Home.md)

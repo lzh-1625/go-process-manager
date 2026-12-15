@@ -1,49 +1,58 @@
-# CLI Reference
+# CLI reference
 
-Use the command line to operate a local GPM installation. Run `gpm --help` or `gpm <command> --help` to see available help.
+[User guide](./Home.md) · [简体中文](./zh/命令行参考.md)
 
-Start the GPM service before using management commands.
+Examples use `./gpm` from the directory containing the binary. Use `gpm` if it is on your `PATH`, or `.\gpm.exe` in PowerShell. Replace `NAME`, `ID`, `ACCOUNT` and `CONTAINER` with actual values.
 
-## Service commands
+## Help and service management
 
-| Command | What it does |
+These commands work without a running GPM server. On first use, even a help command can initialize `~/.gpm/config.json`.
+
+| Command | Purpose |
 | --- | --- |
-| `gpm run` | Runs GPM in the foreground. |
-| `gpm service install` | Registers GPM as a system service. |
-| `gpm service start` | Starts the registered service. |
-| `gpm service stop` | Stops the registered service. |
-| `gpm service restart` | Restarts the registered service. |
-| `gpm service uninstall` | Removes the system-service registration. |
-| `gpm version` | Shows the installed version. |
-| `gpm config reset` | Restores default settings. This overwrites your current settings. |
+| `./gpm --help` | List commands available on this platform. |
+| `./gpm process --help` | Show help for a command group. |
+| `./gpm version` | Print the version embedded at build time. This can be empty. |
+| `./gpm run` | Run GPM in the foreground. Press `Ctrl+C` to stop it. |
+| `./gpm service install` | Register the executable at its current location. |
+| `./gpm service start` | Start the registered service. |
+| `./gpm service stop` | Stop the service and its managed processes. |
+| `./gpm service restart` | Stop and start the service. |
+| `./gpm service uninstall` | Remove the service registration after stopping it. |
+| `./gpm config reset` | Overwrite settings with defaults and regenerate the signing key. |
 
-## Process commands
+**Before resetting configuration**, stop GPM and back up [`config.json`](./Configuration-Reference.md). The new key invalidates existing login tokens when the server loads it. Resetting settings leaves user passwords in `data.db` unchanged.
 
-| Command | What it does |
+## Manage a running instance
+
+The CLI uses `Listen` and `SecretKey` from the current OS account's configuration. It acts as the privileged `console` account, independently of browser logins. Keep the file private. If a command cannot connect or reports an invalid token, check the [service account and address](./Running-the-Service.md).
+
+### Processes and tasks
+
+| Command | Purpose |
 | --- | --- |
-| `gpm process list` | Shows managed processes that you are allowed to view. |
-| `gpm process start NAME` | Starts a process. |
-| `gpm process stop NAME` | Stops a process. |
-| `gpm process exec NAME` | Opens an interactive terminal for a process when you have permission. |
+| `./gpm process list` | List names, states, connected users and resource usage. |
+| `./gpm process start NAME` | Start a configured local process by name. |
+| `./gpm process stop NAME` | Request a normal stop. |
+| `./gpm process exec NAME` | Attach to the process terminal. Press `Ctrl+D` to detach. |
+| `./gpm task list` | Show task IDs, schedules and running status. |
+| `./gpm task start ID` | Request a background run. Confirm the outcome in [Events](./Events-and-Retention.md). |
+| `./gpm task stop ID` | Request cancellation and stop the current scheduler. See [Task automation](./Task-Automation.md). |
 
-## Task commands
+Create processes and tasks in the web UI. If a process name contains spaces, quote it, for example `./gpm process start "web worker"`.
 
-| Command | What it does |
-| --- | --- |
-| `gpm task list` | Lists configured tasks. |
-| `gpm task start ID` | Starts a task manually. |
-| `gpm task stop ID` | Stops a running task. |
+For automation, verify the resulting process state or task event. Some CLI errors print a message and return exit code `0`.
 
-## Other management commands
+### Users, notifications and links
 
-| Command | What it does |
-| --- | --- |
-| `gpm user list` | Lists user accounts. |
-| `gpm user delete ACCOUNT` | Deletes a user account. |
-| `gpm push list` | Lists notification destinations. |
-| `gpm push delete ID` | Deletes a notification destination. |
-| `gpm wsshare list` | Lists active terminal-share links. |
-| `gpm wsshare delete ID` | Revokes a terminal-share link. |
-| `gpm docker CONTAINER` | On Linux, follows and supervises a Docker container. |
+| Inspect | Remove | Identifier |
+| --- | --- | --- |
+| `./gpm user list` | `./gpm user delete ACCOUNT` | Account name |
+| `./gpm push list` | `./gpm push delete ID` | Webhook configuration ID |
+| `./gpm wsshare list` | `./gpm wsshare delete ID` | Share ID |
 
-For day-to-day administration, the web interface is usually easier. The CLI is useful for server maintenance and automation.
+Check the identifier before deletion. Share listings can include expired entries and display tokens. Redact tokens and webhook URLs before sharing output.
+
+## Docker on Linux
+
+`./gpm docker CONTAINER` connects directly to Docker. It starts an existing container if necessary and follows its output. **Interrupting this command with `Ctrl+C` requests a container stop**, even if the container was already running. See [Platform differences](./Platform-Differences.md).

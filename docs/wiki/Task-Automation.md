@@ -1,64 +1,47 @@
-# Task Automation
+# Task automation
 
-Tasks let GPM automate process operations. You can run a task on a schedule, as a sequence of steps, when a process changes state, or from an external workflow.
+[User guide](./Home.md) · [简体中文](./zh/任务自动化.md)
 
-## Create a task
+Use **Tasks** as `root` or `admin` to automate operations on local processes. A trigger starts the task, a condition decides whether to act, and the action determines when the next step can run.
 
-When creating a task, choose:
+## Schedule a one-shot job
 
-- the process whose state should be checked;
-- the process to start or stop;
-- the condition that must be true before the action runs;
-- whether the action should continue immediately or wait for completion.
+1. As `root`, [create a process](./Managing-Processes.md) named `report`. On Linux or macOS, use `/tmp` as the working directory and `/bin/sh -c 'echo report-ready; sleep 1'` as the command. Enable **Log Report** and leave **Auto Restart** off.
+2. In **Tasks → New Task**, name the task `daily-report`. Set both **Condition Target** and **Action Target** to `report`. Choose **Stopped** and **Complete Start**.
+3. Enter `30 3 * * *` in **Cron Job** and save. Start the task manually once. Check for `report-ready` in **Logs** and find the matching `TaskStop` in [Events](./Events-and-Retention.md).
+4. Turn on **Enable Cron** in the task list. The job now runs daily at `03:30` in the host's local time.
 
-A task can start a stopped process, stop a running process, or wait for the selected action to finish. A task already in progress is not started again.
+## Choose an action
 
-## Schedule a task
+| Action | When the task can continue |
+| --- | --- |
+| Async Start | After requesting a start. Check process state separately for readiness. |
+| Complete Start | After the started process exits. The default wait is `60` seconds, set by `TaskTimeout`. |
+| Async Stop | As soon as the stop request is dispatched. |
+| Complete Stop | After the stop operation returns. The normal stop uses `KillWaitTime`. |
+| Restart | After requesting a stop and starting the process again. Avoid this while the target is starting or stopping. |
 
-Enable scheduling and enter a Cron expression. GPM accepts standard five-part schedules and schedules that include seconds.
+Use **Complete Start** for short jobs. Any exit code satisfies the wait, including a nonzero one. If the wait times out, the task fails and the process can keep running. Use **Async Start** for a long-running service.
 
-Examples:
+## Conditions and task chains
 
-```text
-# Every day at 03:30
-30 3 * * *
+- Leave **Condition Target** empty or select **No Condition** to skip the check. In the current implementation, the condition tests the **Action Target** even when another condition target is selected. Set both targets to the same process.
+- **Stopped** matches any state other than running or starting, including warnings. **Error** matches the warning state.
+- Create the downstream task first, then select its ID under **Next Task**. An unmet condition skips the action and the next task. Avoid cycles. Tasks in a chain share a `traceID`.
+- A running task skips overlapping scheduled runs. Wait until it finishes before editing or deleting it.
 
-# Every 10 seconds
-*/10 * * * * *
-```
+## Trigger options
 
-Disable a schedule when you want to pause automatic runs. Test a new schedule with a harmless process first.
+| Trigger | Setup |
+| --- | --- |
+| Schedule | Use five fields for minute through weekday, or prepend seconds. `*/10 * * * * *` runs every ten seconds. Disable Cron before changing an active expression, save it, then re-enable Cron. |
+| Process state | Set **Trigger Target** and **Trigger Event**. **Start** fires as startup begins, **Stop** on entering the stopped state, and **Exception** on warning. Allow time for a service to become ready. |
+| API | Turn on **Enable API** for the saved task. Edit it to copy or regenerate the private URL. Send a `GET` request to trigger a background run. Check events for the result. |
 
-## Build a task flow
+Turning off Cron leaves other triggers available. Protect the API URL like a password. Request paths can appear in diagnostic and proxy logs.
 
-Link tasks into a sequence to model a simple workflow:
+## Run or stop a task from the CLI
 
-```text
-Prepare service → Start service → Check follow-up task
-```
+Find the task ID with `./gpm task list`. For example, if the ID is `12`, use `./gpm task start 12` to run it or `./gpm task stop 12` to request cancellation.
 
-The next step runs only after the previous step succeeds. Keep each task focused on one action, avoid circular flows, and make steps safe to retry.
-
-## Trigger from a process event
-
-You can start a task when another process starts, stops, enters a warning state, or changes into another monitored state.
-
-Use this for recovery actions, follow-up jobs, or coordinated service startup. Event-triggered tasks should be tested carefully: they can run even when a schedule is paused.
-
-## Trigger from an external workflow
-
-For integrations, enable API triggering for the task and create its trigger key in the task settings. Use the protected trigger URL supplied by GPM from your automation system.
-
-Treat the trigger URL like a password. Do not expose it in public logs, browser history, or shared chat messages. API triggers start the task in the background; check task activity and events to confirm completion.
-
-## Run and troubleshoot
-
-Administrators can list, start, and stop tasks from the web interface or CLI:
-
-```bash
-gpm task list
-gpm task start 12
-gpm task stop 12
-```
-
-For troubleshooting, check the task's running state, recent events, the target process state, and logs from the affected process.
+Stopping a task stops its current scheduler and can prevent later steps. It does not terminate the target process or interrupt an active exit wait. To resume scheduled runs, switch Cron off and on after the task finishes. To stop the process itself, use [process commands](./CLI-Reference.md).

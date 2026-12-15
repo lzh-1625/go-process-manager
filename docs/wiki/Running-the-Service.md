@@ -1,51 +1,55 @@
-# Running the Service
+# Running the service
 
-GPM can run in a terminal or in the background as a system service.
+[User guide](./Home.md) · [简体中文](./zh/服务运行.md)
 
-## Prepare GPM
+For a first run, start GPM in the foreground. For unattended operation, register it as a system service. Use one instance per data directory.
 
-Download a release binary, make it executable, and place it in a stable directory. If you build it from source, use the build instructions supplied with the project.
+## Prepare the binary and configuration
 
-On first start, GPM creates its working data under the launching user's home directory. Keep this directory available and backed up.
+1. Download the binary for your [platform](./Platform-Differences.md) from [Releases](https://github.com/lzh-1625/go-process-manager/releases/latest). Place it in a permanent directory and rename it to `gpm` or `gpm.exe`. Choose a standard build if you need Bleve.
+2. Choose an OS account with a writable home directory and permission to run the programs you plan to manage. Use a dedicated account for production.
+3. On Linux or macOS, run the following in the binary's directory. On Windows, use `.\gpm.exe --help` in PowerShell.
 
-## Run in the foreground
+```bash
+chmod +x ./gpm
+./gpm --help
+```
 
-Use foreground mode for local testing, debugging, or when another platform already supervises the process:
+The first invocation creates `~/.gpm/config.json`. **By default, GPM listens on all interfaces on port 8797.** For local access, set `Listen` to `127.0.0.1:8797` in the generated file before starting the server. Keep the other fields, including `SecretKey`. Review the [configuration reference](./Configuration-Reference.md) before allowing remote access.
+
+## Start and verify
 
 ```bash
 ./gpm run
 ```
 
-The service stays attached to the terminal. Press `Ctrl+C` to stop it.
+1. Open [http://127.0.0.1:8797](http://127.0.0.1:8797) on the host. Adjust the URL if you changed the port.
+2. On a fresh database, use `root` for both the account and password. Go to **Settings → Change Password** immediately.
+3. In another terminal, run `./gpm process list` as the same OS user. An empty table is normal on a new installation.
+4. [Create a test process](./Managing-Processes.md) and verify its output before adding production services.
 
-## Run as a system service
+Press `Ctrl+C` to shut down GPM. This also stops the processes it manages on this host. When GPM starts again, it launches processes with **Auto Restart** enabled.
 
-For servers, register GPM and then start it:
+## Register a system service
+
+Stop the foreground instance first. Run the following commands with permission to manage OS services.
 
 ```bash
 ./gpm service install
 ./gpm service start
 ```
 
-Common maintenance commands:
+**Check which account runs the service.** A different home directory means a different `~/.gpm/`. Verify the service account's configuration before startup. If the process list is unexpectedly empty or the password no longer works, check that account's `data.db` before resetting anything.
 
-```bash
-./gpm service stop
-./gpm service restart
-./gpm service uninstall
-```
+| Goal | Command |
+| --- | --- |
+| Stop the service | `./gpm service stop` |
+| Apply startup settings | `./gpm service restart` |
+| Remove the registration after stopping | `./gpm service uninstall` |
 
-Use the same operating-system account for registration, operation, and access to managed process directories. The account needs permission to run GPM and the services you add to it.
+## Upgrade an existing installation
 
-## After startup
-
-1. Open the GPM web interface in a browser.
-2. Sign in with an administrator account.
-3. Create a small test process before adding production services.
-4. After changing settings or upgrading GPM, restart the service.
-
-## Operational tips
-
-- Keep the GPM data directory on persistent storage.
-- Restrict access to the GPM host and administrator accounts.
-- Stop GPM through the service command rather than killing it abruptly whenever possible.
+1. Schedule downtime for the managed processes. Stop GPM and [back up its data](./Log-Storage-and-Search.md).
+2. Keep the current executable for rollback. Replace it at the registered path and check execution permissions.
+3. Start GPM and check `./gpm process list`, the web UI and a recent log entry. Start any required processes that have **Auto Restart** disabled.
+4. If startup fails, check `~/.gpm/info.log` and the OS service manager's logs. For a rollback, stop GPM and restore the matching binary and data backup.
