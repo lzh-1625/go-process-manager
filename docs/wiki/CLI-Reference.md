@@ -39,6 +39,8 @@ The CLI uses `Listen` and `SecretKey` from the current OS account's configuratio
 | `./gpm task start ID` | Request a background run. Confirm the outcome in [Events](./Events-and-Retention.md). |
 | `./gpm task stop ID` | Request cancellation and stop the current scheduler. See [Task automation](./Task-Automation.md). |
 
+On a [cluster master](./Cluster-Management.md), the list can include remote processes without a node label. Run commands that take a process name on the host that owns it.
+
 Create processes and tasks in the web UI. If a process name contains spaces, quote it, for example `./gpm process start "web worker"`.
 
 For automation, verify the resulting process state or task event. Some CLI errors print a message and return exit code `0`.

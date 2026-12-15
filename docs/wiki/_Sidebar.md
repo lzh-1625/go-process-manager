@@ -9,6 +9,7 @@
 
 ### Operations
 
+- [Cluster management](./Cluster-Management.md)
 - [Log storage and search](./Log-Storage-and-Search.md)
 - [Events and retention](./Events-and-Retention.md)
 - [Roles and permissions](./Roles-and-Permissions.md)

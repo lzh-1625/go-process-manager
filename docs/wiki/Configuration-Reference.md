@@ -75,4 +75,4 @@ As `root`, use **Settings → System Configuration**, or edit `~/.gpm/config.jso
 | `ClusterMasterAddr` | `ws://:8797` | WebSocket base URL of the master. Set the actual host and port on each joining node. |
 | `ClusterToken` | `""` | Shared registration credential. Set the same private, nonempty value on the master and each joining node. |
 
-For a node joining through a TLS-enabled proxy, an example address is `wss://gpm.example.com`. GPM appends the registration path. A successful connection creates a [`ClusterConnect` event](./Events-and-Retention.md) on each side.
+See [Cluster management](./Cluster-Management.md) for master and worker configuration examples, proxy settings and troubleshooting. A successful connection creates a [`ClusterConnect` event](./Events-and-Retention.md) on each side.

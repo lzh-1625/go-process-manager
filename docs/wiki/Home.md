@@ -16,6 +16,7 @@ Start with the host where your service or script will run. GPM includes a web UI
 | --- | --- |
 | Install a background service or upgrade an existing one | [Running the service](./Running-the-Service.md) |
 | Start a service at boot, limit restarts or send a webhook | [Managing processes](./Managing-Processes.md) |
+| Connect workers to a master and manage remote processes | [Cluster management](./Cluster-Management.md) |
 | Run a job on a schedule or after another job | [Task automation](./Task-Automation.md) |
 | Choose a backend, find output or back up data | [Log storage and search](./Log-Storage-and-Search.md) |
 | Trace a task, find who started a process or change retention | [Events and retention](./Events-and-Retention.md) |

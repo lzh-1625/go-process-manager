@@ -4,7 +4,8 @@
 
 GPM (Go Process Manager) runs and monitors long-lived services and scripts. A single binary includes the web UI and CLI. GPM uses SQLite by default, so you can get started without a separate database server.
 
-- **Manage processes** across hosts from one dashboard. Configure commands, working directories, environment variables and automatic restarts. Monitor CPU and memory usage and set limits on Linux with [cgroups](./docs/wiki/Platform-Differences.md).
+- **[Manage processes](./docs/wiki/Managing-Processes.md)** with custom commands, working directories, environment variables and automatic restarts. Monitor CPU and memory usage and set limits on Linux with [cgroups](./docs/wiki/Platform-Differences.md).
+- **[Connect hosts in a cluster](./docs/wiki/Cluster-Management.md)** to view processes in one dashboard. Filter by node, start or stop individual processes and open remote terminals.
 - **[Automate tasks](./docs/wiki/Task-Automation.md)** on a cron schedule, through an API call or when a process changes state. Chain tasks to run the next step only after the previous one succeeds.
 - **[Share access](./docs/wiki/Roles-and-Permissions.md)** with per-process permissions for starting, stopping, reading logs and using the terminal. Create temporary links for read-only or interactive terminal sessions.
 - **[Investigate failures](./docs/wiki/Events-and-Retention.md)** with process logs and an audit trail. Receive process status notifications through GET or POST webhooks.
